@@ -60,6 +60,7 @@ function returnToMenu() {
 function updateHud() {
   const char = getSelectedCharacter();
   const muteLabel = assets.muted ? "Som: OFF (M)" : "Som: ON (M)";
+  document.body.classList.toggle("game-playing", state.screen === "PLAYING");
 
   if (state.screen === "TITLE") {
     hudEl.innerHTML = `
