@@ -765,7 +765,7 @@ export class Renderer {
       ctx.fillStyle = CONFIG.colors.accent;
       ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
-      ctx.fillText("BOTÃO VERMELHO: APERTE E OU TOQUE EM AÇÃO", this.canvas.width / 2, 13);
+      ctx.fillText("ENERGIA DA SUA BATERIA:", this.canvas.width / 2, 13);
     }
 
     for (let value = min; value <= max; value++) {

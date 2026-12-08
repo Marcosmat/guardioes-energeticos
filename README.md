@@ -1,4 +1,4 @@
-# Núcleo de Energia
+# Guardiões Energéticos
 
 Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abra `index.html` em um navegador.
 

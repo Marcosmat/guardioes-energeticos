@@ -1,7 +1,7 @@
 export const LEVELS = [
   {
     id: 1,
-    name: "Fase 1: Salão tecnológico",
+    name: "Fase 1: Estação de Energia",
     groundType: "tech_rooms",
     cols: 13,
     rows: 10,

@@ -1,5 +1,5 @@
 export const CONFIG = {
-  gameTitle: "Núcleo de Energia",
+  gameTitle: "⚡Guardiões⚡ Energéticos",
   startButtonLabel: "INICIAR",
   tileSize: 48,
   levelMapOffsetX: 8,

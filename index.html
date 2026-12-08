@@ -3,31 +3,33 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Núcleo de Energia</title>
+  <title>⚡Guardiões Energéticos⚡</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <main class="app">
     <section class="flow-screen start-screen" id="startScreen">
       <h1 id="gameTitle"></h1>
+      <p class="screen-subtitle">Recupere o Cristal Gemini e devolva energia ao planeta.</p>
       <button class="primary-button" id="startButton" type="button" data-action="begin"></button>
     </section>
 
     <section class="flow-screen instructions-screen" id="instructionsScreen" hidden>
-      <h1>Missão: acender o salão!</h1>
-      <p class="mission-intro">Encontre os raios e abra a saída do labirinto!</p>
+      <h1>Tarefa: restaurar a Estação de Energia</h1>
+      <p class="mission-intro">Os robôs alimentam a estação 1 com pequenas porções de energia do cristal. Colete energia suficiente até formar exatamente 10 pontos no medidor para liberar a chave e avançar.</p>
       <ol class="mission-steps">
-        <li>Aperte o botão vermelho para pegar um raio.</li>
-        <li>Os raios somam. Cuidado: o robô tira energia!</li>
-        <li>Faça <strong>exatamente <span id="missionTarget"></span></strong>, pegue a chave e saia.</li>
+        <li>Colete cristais de energia.</li>
+        <li>Os robôs roubam energia da sua bateria.</li>
+        <li>Alcance exatamente <strong><span id="missionTarget"></span> pontos de energia</strong> para liberar a chave.</li>
+        <li>Pegue a chave e encontre a saída.</li>
       </ol>
       <p class="mission-tip">Use as setinhas da tela ou do teclado para andar. Se passar da meta, volte pela reta numérica!</p>
       <button class="primary-button" type="button" data-action="show-characters">OK</button>
     </section>
 
     <section class="flow-screen character-screen" id="characterScreen" hidden>
-      <h1>Quem vai explorar?</h1>
-      <p class="screen-subtitle">Escolha seu companheiro de missão.</p>
+      <h1>Escolha seu Guardião</h1>
+      <p class="screen-subtitle">Selecione o(a) agente da Missão Gemini</p>
       <div class="character-carousel">
         <button class="carousel-arrow" type="button" data-action="previous-character" aria-label="Personagem anterior">◀</button>
         <div class="character-preview-frame">

@@ -170,21 +170,21 @@ function updateHud() {
   const targetCharge = level.numberLine.keyUnlockCharge;
   const robotPenalty = Math.abs(level.robot.value);
   const keyStatus = game.hasKey
-    ? "CHAVE COLETADA"
+    ? `META: ${targetCharge} • CHAVE COLETADA`
     : game.keySpawned
-      ? "CHAVE LIBERADA"
-      : `META: ${targetCharge} PARA LIBERAR A CHAVE`;
+      ? `META: ${targetCharge} • CHAVE LIBERADA`
+      : `META: ${targetCharge}`;
   const keyClass = game.hasKey ? "collected" : game.keySpawned ? "available" : "locked";
   hudEl.innerHTML = `
     <span><strong>${level.name}</strong></span>
-    <span class="charge-display">MOCHILA: <strong>${game.charge}</strong></span>
+    <span class="charge-display">ENERGIA ATUAL: <strong>${game.charge}</strong></span>
     <span class="key-status ${keyClass}">${keyStatus}</span>
-    <span class="robot-warning">ROBÔ REMOVE <strong>${level.robot.value}</strong></span>
-    <span>Equipe: <strong>${char.name}</strong> • ${muteLabel}</span>
+    <span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>
+    <span>Agente: <strong>${char.name}</strong> • ${muteLabel}</span>
   `;
   hintEl.textContent = state.screen === "WON"
     ? "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : `Setas: andar • Botão vermelho: E/AÇÃO • Robô tira ${robotPenalty} • Esc: menu`;
+    : `Setas: andar • Botão vermelho: E/AÇÃO • Robô tira ${robotPenalty} • Alcance exatamente ${targetCharge} pontos para liberar a chave • Esc: menu`;
 }
 
 function isNear(position, target) {
