@@ -1037,8 +1037,16 @@ export class Renderer {
   }
 
   getMobileCamera(level, playerCol, playerRow) {
-    const zoom = CONFIG.mobileCameraZoom;
     const tile = CONFIG.tileSize;
+    const renderScale = this.canvas.getBoundingClientRect().width / this.canvas.width;
+    const targetTileSize = Math.max(
+      CONFIG.mobileMinTileSizePx,
+      Math.min(CONFIG.mobileMaxTileSizePx, this.canvas.clientWidth * CONFIG.mobileTargetTileRatio)
+    );
+    const zoom = Math.max(
+      1,
+      Math.min(CONFIG.mobileMaxCameraZoom, targetTileSize / (tile * renderScale))
+    );
     const left = CONFIG.levelMapOffsetX;
     const top = CONFIG.levelMapOffsetY;
     const mapWidth = level.cols * tile;

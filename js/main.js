@@ -18,6 +18,10 @@ import {
 const canvas = document.getElementById("gameCanvas");
 const hudEl = document.getElementById("hud");
 const hintEl = document.getElementById("controlsHint");
+const appEl = document.querySelector(".app");
+const gameLayoutEl = document.querySelector(".game-layout");
+const canvasWrapperEl = document.querySelector(".canvas-wrapper");
+const touchControlsEl = document.querySelector(".touch-controls");
 
 const assets = new AssetsLoader();
 const input = new InputHandler(canvas);
@@ -30,6 +34,74 @@ const state = {
   game: null,
   pendingVictory: false
 };
+
+let responsiveLayoutScheduled = false;
+
+function updateResponsiveLayout() {
+  const viewport = window.visualViewport;
+  const viewportWidth = viewport ? viewport.width : window.innerWidth;
+  const viewportHeight = viewport ? viewport.height : window.innerHeight;
+  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  const touchLayout = coarsePointer || viewportWidth <= 720;
+  document.body.classList.toggle("touch-layout", touchLayout);
+  document.documentElement.style.setProperty("--viewport-height", `${Math.round(viewportHeight)}px`);
+
+  if (!touchLayout) {
+    canvas.style.width = "";
+    return;
+  }
+
+  const wrapperWidth = canvasWrapperEl.clientWidth;
+  if (!wrapperWidth) return;
+
+  const appStyle = window.getComputedStyle(appEl);
+  const bodyStyle = window.getComputedStyle(document.body);
+  const appPadding = parseFloat(appStyle.paddingTop) + parseFloat(appStyle.paddingBottom);
+  const appGap = parseFloat(appStyle.rowGap) || 0;
+  const bodyPadding = parseFloat(bodyStyle.paddingTop) + parseFloat(bodyStyle.paddingBottom);
+  const controlsVisible = document.body.classList.contains("game-playing");
+  const controlsBesideCanvas = controlsVisible &&
+    viewportWidth > viewportHeight &&
+    viewportHeight <= 700;
+  const controlsHeight = controlsVisible && !controlsBesideCanvas
+    ? touchControlsEl.getBoundingClientRect().height
+    : 0;
+  const gameGap = controlsVisible && !controlsBesideCanvas
+    ? (parseFloat(window.getComputedStyle(gameLayoutEl).rowGap) || 0)
+    : 0;
+  const reservedHeight = hudEl.getBoundingClientRect().height +
+    hintEl.getBoundingClientRect().height +
+    controlsHeight +
+    appPadding +
+    bodyPadding +
+    appGap * 2 +
+    gameGap +
+    16;
+  const availableHeight = Math.max(160, viewportHeight - reservedHeight);
+  const aspectRatio = canvas.width / canvas.height;
+  const fittedWidth = Math.min(640, wrapperWidth, availableHeight * aspectRatio);
+  const widthStyle = `${Math.max(1, Math.floor(fittedWidth))}px`;
+
+  if (canvas.style.width !== widthStyle) canvas.style.width = widthStyle;
+}
+
+function scheduleResponsiveLayout() {
+  if (responsiveLayoutScheduled) return;
+  responsiveLayoutScheduled = true;
+  window.requestAnimationFrame(() => {
+    responsiveLayoutScheduled = false;
+    updateResponsiveLayout();
+  });
+}
+
+window.addEventListener("resize", scheduleResponsiveLayout);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResponsiveLayout);
+if ("ResizeObserver" in window) {
+  const layoutObserver = new ResizeObserver(scheduleResponsiveLayout);
+  [appEl, hudEl, canvasWrapperEl, touchControlsEl, hintEl].forEach((element) => {
+    layoutObserver.observe(element);
+  });
+}
 
 function getSelectedCharacter() {
   return CHARACTERS[state.selectedCharIndex] || CHARACTERS[0];
@@ -60,7 +132,11 @@ function returnToMenu() {
 function updateHud() {
   const char = getSelectedCharacter();
   const muteLabel = assets.muted ? "Som: OFF (M)" : "Som: ON (M)";
-  document.body.classList.toggle("game-playing", state.screen === "PLAYING");
+  const showTouchControls = state.screen === "PLAYING";
+  if (document.body.classList.contains("game-playing") !== showTouchControls) {
+    document.body.classList.toggle("game-playing", showTouchControls);
+    scheduleResponsiveLayout();
+  }
 
   if (state.screen === "TITLE") {
     hudEl.innerHTML = `
@@ -321,6 +397,8 @@ async function init() {
     assets.loadSound("select", CONFIG.audio.select);
     assets.loadSound("step", CONFIG.audio.step);
   }
+  updateHud();
+  updateResponsiveLayout();
   requestAnimationFrame(loop);
 }
 

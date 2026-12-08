@@ -19,6 +19,7 @@ body {
   color: var(--text-main);
   font-family: "Courier New", Courier, monospace;
   min-height: 100vh;
+  min-height: var(--viewport-height, 100dvh);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -91,28 +92,32 @@ body {
 }
 
 .canvas-wrapper {
-  order: 1;
-  position: relative;
   display: flex;
   justify-content: center;
+  width: 100%;
+  max-width: 640px;
   background: #0c141c;
   border: 2px solid var(--panel-border);
   border-radius: 2px;
   overflow: hidden;
 }
 
+.game-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
 .touch-controls {
   display: none;
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  touch-action: none;
 }
 
 canvas {
   display: block;
   width: 100%;
-  max-width: 640px;
+  max-width: 100%;
   height: auto;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
@@ -134,109 +139,118 @@ canvas {
 
 @media (pointer: coarse), (max-width: 720px) {
   body {
-    padding: 8px;
+    padding: 0;
     align-items: flex-start;
+    justify-content: flex-start;
   }
 
   .app {
-    padding: 8px;
+    width: 100%;
+    max-width: none;
+    min-height: var(--viewport-height, 100dvh);
+    padding: clamp(6px, 2vw, 12px);
+    border-width: 0;
+    border-radius: 0;
+    gap: 8px;
   }
 
   .hud {
     justify-content: center;
-    font-size: 14px;
-    gap: 8px;
-    padding: 8px 6px;
+    font-size: clamp(13px, 3.5vw, 16px);
+    gap: clamp(5px, 1.5vw, 9px);
+    padding: 8px;
   }
 
   .charge-display {
-    font-size: 20px;
-    padding: 3px 8px;
+    font-size: clamp(18px, 5vw, 22px);
+    padding: 4px 10px;
     border: 2px solid #55e6f2;
     background: #10232e;
   }
 
   .key-status,
   .robot-warning {
-    font-size: 12px;
+    font-size: clamp(11px, 3vw, 13px);
     text-align: center;
   }
 
-  .canvas-wrapper {
-    width: 100%;
+  .game-layout {
+    align-items: stretch;
+    gap: 8px;
   }
 
   .touch-controls {
-    --touch-size: clamp(42px, 12vw, 50px);
-    --touch-step: calc(var(--touch-size) + 6px);
-    --touch-edge: 8px;
-    z-index: 2;
+    --touch-size: clamp(40px, 11vw, 48px);
+    display: none;
+    width: 100%;
+    max-width: 640px;
+    align-self: center;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #12202b;
+    border: 2px solid #304756;
+    border-radius: 2px;
+    touch-action: none;
   }
 
-  body.game-playing .touch-controls {
-    display: block;
+  body.touch-layout.game-playing .touch-controls {
+    display: flex;
+  }
+
+  .touch-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, var(--touch-size));
+    grid-template-rows: repeat(3, var(--touch-size));
+    grid-template-areas:
+      ". up ."
+      "left . right"
+      ". down .";
+    gap: 4px;
   }
 
   .touch-key {
-    position: absolute;
     display: grid;
     width: var(--touch-size);
     height: var(--touch-size);
     place-items: center;
-    border: 2px solid rgba(159, 213, 226, 0.72);
+    border: 2px solid #496779;
     border-radius: 2px;
-    background: rgba(25, 45, 58, 0.54);
-    color: rgba(239, 250, 255, 0.82);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.36), inset 0 1px rgba(210, 245, 255, 0.28);
+    background: linear-gradient(#29404e 0 48%, #1b2b38 49% 100%);
+    color: var(--text-main);
+    box-shadow: 0 3px #0a1219, inset 0 2px #607b89;
     font: bold 24px "Courier New", Courier, monospace;
-    opacity: 0.56;
-    pointer-events: auto;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
 
   .touch-key:active {
-    transform: scale(0.94);
+    transform: translateY(2px);
     border-color: var(--accent);
-    opacity: 0.96;
+    box-shadow: 0 1px #0a1219;
   }
 
-  .key-up {
-    left: calc(var(--touch-edge) + var(--touch-step));
-    bottom: calc(var(--touch-edge) + var(--touch-step) + var(--touch-step));
-  }
-  .key-left {
-    left: var(--touch-edge);
-    bottom: calc(var(--touch-edge) + var(--touch-step));
-  }
-  .key-right {
-    left: calc(var(--touch-edge) + var(--touch-step) + var(--touch-step));
-    bottom: calc(var(--touch-edge) + var(--touch-step));
-  }
-  .key-down {
-    left: calc(var(--touch-edge) + var(--touch-step));
-    bottom: var(--touch-edge);
-  }
+  .key-up { grid-area: up; }
+  .key-left { grid-area: left; }
+  .key-right { grid-area: right; }
+  .key-down { grid-area: down; }
+
   .key-action {
-    right: var(--touch-edge);
-    bottom: calc(var(--touch-edge) + var(--touch-step));
-    border-color: rgba(255, 132, 145, 0.78);
-    background: rgba(141, 41, 59, 0.68);
-    color: rgba(255, 243, 244, 0.92);
-    font-size: clamp(10px, 3vw, 12px);
+    width: clamp(62px, 18vw, 82px);
+    height: 56px;
+    border-color: var(--accent-warn);
+    background: linear-gradient(#c94450 0 48%, #852c39 49% 100%);
+    box-shadow: 0 3px #4e1b25, inset 0 2px #ff9a91;
+    font-size: clamp(11px, 3vw, 14px);
   }
 }
 
 @media (max-width: 480px) {
-  body {
-    padding: 4px;
-  }
-
   .app {
-    padding: 4px;
+    padding: 6px;
     gap: 7px;
-    border-width: 2px;
   }
 
   .canvas-wrapper {
@@ -244,12 +258,118 @@ canvas {
   }
 
   .hud {
-    gap: 6px;
-    padding: 7px 4px;
+    gap: 5px;
+    padding: 7px 5px;
   }
 
   .controls-hint {
-    font-size: 13px;
-    padding: 0 4px;
+    font-size: 12px;
+    padding: 0 6px;
+  }
+}
+
+@media (max-height: 700px) {
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .hud > span:first-child,
+  .hud > span.key-status,
+  .hud > span:last-child {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  .charge-display {
+    font-size: clamp(13px, 3.8vw, 15px);
+    padding: 2px 4px;
+    white-space: nowrap;
+  }
+
+  .robot-warning {
+    font-size: 10px;
+    padding: 2px 4px;
+    white-space: nowrap;
+  }
+
+  .key-status {
+    white-space: nowrap;
+  }
+
+  .controls-hint {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+
+  .touch-controls {
+    --touch-size: clamp(36px, 8vh, 42px);
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .touch-dpad {
+    grid-template-columns: repeat(2, var(--touch-size));
+    grid-template-rows: repeat(2, var(--touch-size));
+    grid-template-areas:
+      "up right"
+      "left down";
+    gap: 3px;
+  }
+
+  .key-action {
+    width: clamp(62px, 16vw, 72px);
+    height: 48px;
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 700px),
+       (max-width: 720px) and (orientation: landscape) and (max-height: 700px) {
+  .hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .hud > span:first-child,
+  .hud > span.key-status,
+  .hud > span:last-child {
+    grid-column: auto;
+    text-align: left;
+  }
+
+  .game-layout {
+    flex: 1;
+    min-height: 0;
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .canvas-wrapper {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .touch-controls {
+    flex: 0 0 auto;
+    flex-direction: row;
+    width: auto;
+    max-width: none;
+    align-self: center;
+    justify-content: center;
+    padding: 6px;
+  }
+
+  .controls-hint {
+    font-size: 10px;
+    line-height: 1.2;
   }
 }
