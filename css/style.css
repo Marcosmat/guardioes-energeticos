@@ -140,13 +140,13 @@ canvas {
 
   .hud {
     justify-content: center;
-    font-size: 12px;
+    font-size: 14px;
     gap: 8px;
     padding: 8px 6px;
   }
 
   .charge-display {
-    font-size: 16px;
+    font-size: 20px;
     padding: 3px 8px;
     border: 2px solid #55e6f2;
     background: #10232e;
@@ -154,7 +154,7 @@ canvas {
 
   .key-status,
   .robot-warning {
-    font-size: 11px;
+    font-size: 12px;
     text-align: center;
   }
 

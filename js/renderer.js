@@ -8,6 +8,8 @@ export class Renderer {
     this.assets = assets;
     this.lastHitboxes = [];
     this.characterSprites = new Map();
+    this.camera = { zoom: 1, offsetX: 0, offsetY: 0 };
+    this.minimapBounds = null;
   }
 
   clear() {
@@ -306,6 +308,8 @@ export class Renderer {
     const ctx = this.ctx;
     this.clear();
     this.lastHitboxes = [];
+    this.camera = { zoom: 1, offsetX: 0, offsetY: 0 };
+    this.minimapBounds = null;
 
     ctx.fillStyle = CONFIG.colors.accent;
     ctx.font = "bold 28px 'Courier New', monospace";
@@ -832,6 +836,8 @@ export class Renderer {
   drawChargeMeter(level, game, now) {
     const ctx = this.ctx;
     const { min, max } = level.numberLine;
+    const mobile = this.canvas.clientWidth > 0 &&
+      this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint;
     const cellWidth = 44;
     const barX = 12;
     const barY = 42;
@@ -858,10 +864,12 @@ export class Renderer {
 
     ctx.fillStyle = "#14232e";
     ctx.fillRect(0, 0, this.canvas.width, CONFIG.levelMapOffsetY);
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.font = "bold 12px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText("BOTÃO VERMELHO: APERTE E OU TOQUE EM AÇÃO", this.canvas.width / 2, 13);
+    if (!mobile) {
+      ctx.fillStyle = CONFIG.colors.accent;
+      ctx.font = "bold 12px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("BOTÃO VERMELHO: APERTE E OU TOQUE EM AÇÃO", this.canvas.width / 2, 13);
+    }
 
     for (let value = min; value <= max; value++) {
       const index = value - min;
@@ -889,7 +897,8 @@ export class Renderer {
       }
       ctx.lineWidth = 1;
       ctx.fillStyle = value === 0 || current ? "#0e1a22" : "#101922";
-      ctx.font = current ? "bold 16px 'Courier New', monospace" : "bold 14px 'Courier New', monospace";
+      const fontSize = mobile ? (current ? 22 : 20) : (current ? 16 : 14);
+      ctx.font = `bold ${fontSize}px 'Courier New', monospace`;
       ctx.textAlign = "center";
       ctx.fillText(value > 0 ? `+${value}` : `${value}`, x + (cellWidth - 2) / 2, barY + 26);
     }
@@ -905,22 +914,25 @@ export class Renderer {
     ctx.fillRect(keyX + 8, barY + 10, 3, 4);
     ctx.fillRect(keyX + 4, barY + 10, 3, 3);
     ctx.fillStyle = CONFIG.colors.amber;
-    ctx.font = "bold 8px 'Courier New', monospace";
+    ctx.font = `bold ${mobile ? 11 : 8}px 'Courier New', monospace`;
     ctx.textAlign = "center";
     ctx.fillText("CHAVE", keyX + 1, barY + 34);
 
     const pointerX = Math.round(cellCenter(Math.max(min, Math.min(max, indicator))));
     const chargeX = Math.round(cellCenter(Math.max(min, Math.min(max, game.charge))));
     const chargeText = game.charge > 0 ? `+${game.charge}` : `${game.charge}`;
+    const badgeWidth = mobile ? 56 : 46;
+    const badgeHeight = mobile ? 21 : 18;
+    const badgeY = mobile ? 14 : 18;
     ctx.fillStyle = "#09141c";
-    ctx.fillRect(chargeX - 23, 18, 46, 18);
+    ctx.fillRect(chargeX - badgeWidth / 2, badgeY, badgeWidth, badgeHeight);
     ctx.strokeStyle = game.charge < 0 ? CONFIG.colors.negative : CONFIG.colors.positive;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(chargeX - 22, 19, 44, 16);
+    ctx.lineWidth = mobile ? 3 : 2;
+    ctx.strokeRect(chargeX - badgeWidth / 2 + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
     ctx.fillStyle = game.charge < 0 ? "#ff9aa5" : "#c5ffe5";
-    ctx.font = "bold 16px 'Courier New', monospace";
+    ctx.font = `bold ${mobile ? 21 : 16}px 'Courier New', monospace`;
     ctx.textAlign = "center";
-    ctx.fillText(chargeText, chargeX, 33);
+    ctx.fillText(chargeText, chargeX, badgeY + (mobile ? 16 : 15));
     ctx.lineWidth = 1;
 
     ctx.fillStyle = "#eaffff";
@@ -935,7 +947,7 @@ export class Renderer {
         : game.chargeFeedback.tone === "negative"
           ? CONFIG.colors.negative
           : CONFIG.colors.positive;
-      ctx.font = "bold 14px 'Courier New', monospace";
+      ctx.font = `bold ${mobile ? 16 : 14}px 'Courier New', monospace`;
       ctx.textAlign = "center";
       ctx.fillText(game.chargeFeedback.text, this.canvas.width / 2, 94);
     }
@@ -946,15 +958,56 @@ export class Renderer {
     const tile = CONFIG.tileSize;
     this.clear();
     this.lastHitboxes = [];
+    this.minimapBounds = null;
     this.drawChargeMeter(level, game, now);
+
+    let robot = level.robot.route[game.robotRouteIndex];
+    if (game.robotMove) {
+      const progress = Math.min(1, Math.max(0,
+        (now - game.robotMove.startedAt) / CONFIG.robot.moveDurationMs));
+      const eased = progress * progress * (3 - 2 * progress);
+      robot = {
+        col: game.robotMove.from.col + (game.robotMove.to.col - game.robotMove.from.col) * eased,
+        row: game.robotMove.from.row + (game.robotMove.to.row - game.robotMove.from.row) * eased
+      };
+    }
+
+    let playerCol = game.playerPos.col;
+    let playerRow = game.playerPos.row;
+    if (game.move) {
+      const progress = Math.min(1, Math.max(0, (now - game.move.startedAt) / CONFIG.movementDurationMs));
+      const eased = progress * progress * (3 - 2 * progress);
+      playerCol = game.move.from.col + (game.move.to.col - game.move.from.col) * eased;
+      playerRow = game.move.from.row + (game.move.to.row - game.move.from.row) * eased;
+    }
+
+    const mobile = this.canvas.clientWidth > 0 &&
+      this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint;
+    this.camera = mobile
+      ? this.getMobileCamera(level, playerCol, playerRow)
+      : { zoom: 1, offsetX: 0, offsetY: 0 };
+
+    ctx.save();
+    if (mobile) {
+      ctx.beginPath();
+      ctx.rect(
+        0,
+        CONFIG.levelMapOffsetY,
+        this.canvas.width,
+        this.canvas.height - CONFIG.levelMapOffsetY
+      );
+      ctx.clip();
+      ctx.translate(this.camera.offsetX, this.camera.offsetY);
+      ctx.scale(this.camera.zoom, this.camera.zoom);
+    }
 
     for (let row = 0; row < level.rows; row++) {
       for (let col = 0; col < level.cols; col++) {
-        const cell = level.map[row][col];
-        if (cell === "#") this.drawWall(col, row);
+        const mapCell = level.map[row][col];
+        if (mapCell === "#") this.drawWall(col, row);
         else {
           this.drawFloor(col, row);
-          if (cell === "+") this.drawPortal(col, row);
+          if (mapCell === "+") this.drawPortal(col, row);
         }
       }
     }
@@ -967,26 +1020,7 @@ export class Renderer {
     });
 
     if (game.keySpawned && !game.hasKey) this.drawKey(level.key.col, level.key.row, now);
-    let robot = level.robot.route[game.robotRouteIndex];
-    if (game.robotMove) {
-      const progress = Math.min(1, Math.max(0,
-        (now - game.robotMove.startedAt) / CONFIG.robot.moveDurationMs));
-      const eased = progress * progress * (3 - 2 * progress);
-      robot = {
-        col: game.robotMove.from.col + (game.robotMove.to.col - game.robotMove.from.col) * eased,
-        row: game.robotMove.from.row + (game.robotMove.to.row - game.robotMove.from.row) * eased
-      };
-    }
     this.drawRobot(level.robot, robot);
-
-    let playerCol = game.playerPos.col;
-    let playerRow = game.playerPos.row;
-    if (game.move) {
-      const progress = Math.min(1, Math.max(0, (now - game.move.startedAt) / CONFIG.movementDurationMs));
-      const eased = progress * progress * (3 - 2 * progress);
-      playerCol = game.move.from.col + (game.move.to.col - game.move.from.col) * eased;
-      playerRow = game.move.from.row + (game.move.to.row - game.move.from.row) * eased;
-    }
     this.drawCharacterSprite(
       character,
       CONFIG.levelMapOffsetX + playerCol * tile,
@@ -996,8 +1030,121 @@ export class Renderer {
       game.move ? game.stepPhase : 0
     );
     this.drawFloatingTexts(game.messages, now);
+    ctx.restore();
 
+    if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robot);
     if (screen === "WON") this.drawVictoryOverlay(level);
+  }
+
+  getMobileCamera(level, playerCol, playerRow) {
+    const zoom = CONFIG.mobileCameraZoom;
+    const tile = CONFIG.tileSize;
+    const left = CONFIG.levelMapOffsetX;
+    const top = CONFIG.levelMapOffsetY;
+    const mapWidth = level.cols * tile;
+    const mapHeight = level.rows * tile;
+    const viewWidth = this.canvas.width / zoom;
+    const viewHeight = (this.canvas.height - top) / zoom;
+    const playerX = left + (playerCol + 0.5) * tile;
+    const playerY = top + (playerRow + 0.5) * tile;
+    const cameraLeft = mapWidth <= viewWidth
+      ? left - (viewWidth - mapWidth) / 2
+      : Math.max(left, Math.min(playerX - viewWidth / 2, left + mapWidth - viewWidth));
+    const cameraTop = mapHeight <= viewHeight
+      ? top - (viewHeight - mapHeight) / 2
+      : Math.max(top, Math.min(playerY - viewHeight / 2, top + mapHeight - viewHeight));
+
+    return {
+      zoom,
+      offsetX: Math.round(-cameraLeft * zoom),
+      offsetY: Math.round(top - cameraTop * zoom)
+    };
+  }
+
+  drawMinimap(level, game, playerCol, playerRow, robot) {
+    const ctx = this.ctx;
+    const cellSize = CONFIG.mobileMinimapCellSize;
+    const padding = 8;
+    const labelHeight = 16;
+    const width = level.cols * cellSize + padding * 2;
+    const height = level.rows * cellSize + padding * 2 + labelHeight;
+    const x = this.canvas.width - width - 8;
+    const y = CONFIG.levelMapOffsetY + 8;
+    const mapX = x + padding;
+    const mapY = y + padding + labelHeight;
+
+    this.minimapBounds = { x, y, width, height };
+    ctx.save();
+    ctx.fillStyle = "rgba(8, 18, 26, 0.94)";
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeStyle = CONFIG.colors.accent;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, width, height);
+    ctx.fillStyle = CONFIG.colors.textPrimary;
+    ctx.font = "bold 10px 'Courier New', monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("MAPA", mapX, y + 12);
+
+    for (let row = 0; row < level.rows; row++) {
+      for (let col = 0; col < level.cols; col++) {
+        const mapCell = level.map[row][col];
+        ctx.fillStyle = mapCell === "#"
+          ? CONFIG.colors.wallHighlight
+          : mapCell === "+"
+            ? CONFIG.colors.accent
+            : "#425663";
+        ctx.fillRect(
+          mapX + col * cellSize,
+          mapY + row * cellSize,
+          cellSize - 1,
+          cellSize - 1
+        );
+      }
+    }
+
+    game.cells.forEach((cell) => {
+      if (!cell.ready) return;
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(
+        mapX + cell.col * cellSize + 1,
+        mapY + cell.row * cellSize + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    });
+
+    if (game.keySpawned && !game.hasKey) {
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(
+        mapX + level.key.col * cellSize + 1,
+        mapY + level.key.row * cellSize + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
+
+    ctx.fillStyle = game.hasKey ? CONFIG.colors.positive : CONFIG.colors.lockedDoor;
+    ctx.fillRect(
+      mapX + level.exit.col * cellSize + 1,
+      mapY + level.exit.row * cellSize + 1,
+      cellSize - 2,
+      cellSize - 2
+    );
+    ctx.fillStyle = CONFIG.colors.negative;
+    ctx.fillRect(
+      mapX + Math.round(robot.col * cellSize) + 1,
+      mapY + Math.round(robot.row * cellSize) + 1,
+      cellSize - 2,
+      cellSize - 2
+    );
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(
+      mapX + Math.round(playerCol * cellSize) + 1,
+      mapY + Math.round(playerRow * cellSize) + 1,
+      cellSize - 2,
+      cellSize - 2
+    );
+    ctx.restore();
   }
 
   drawVictoryOverlay(level) {
@@ -1016,6 +1163,12 @@ export class Renderer {
   }
 
   getHitAt(x, y) {
+    if (this.minimapBounds) {
+      const { x: left, y: top, width, height } = this.minimapBounds;
+      if (x >= left && x <= left + width && y >= top && y <= top + height) return null;
+    }
+    x = (x - this.camera.offsetX) / this.camera.zoom;
+    y = (y - this.camera.offsetY) / this.camera.zoom;
     for (let i = this.lastHitboxes.length - 1; i >= 0; i--) {
       const box = this.lastHitboxes[i];
       if (x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h) return box;

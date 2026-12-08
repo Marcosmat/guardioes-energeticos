@@ -12,6 +12,8 @@ Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abr
 - `js/main.js`: ciclo do jogo, fluxo de telas e conexão entre estado, entrada e renderização.
 - `js/characters.js` e `js/assetsLoader.js`: personagens e carregamento de recursos com fallbacks.
 
+Em telas estreitas, a câmera acompanha o personagem e o minimapa mantém a orientação geral. O zoom e o tamanho do minimapa são ajustáveis em `js/config.js`.
+
 ## Como adicionar uma fase
 
 1. Acrescente um objeto a `LEVELS` em `js/levels.js`; mantenha `id` único.

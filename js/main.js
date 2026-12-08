@@ -77,10 +77,10 @@ function updateHud() {
   const targetCharge = level.numberLine.keyUnlockCharge;
   const robotPenalty = Math.abs(level.robot.value);
   const keyStatus = game.hasKey
-    ? "CHAVE PEGUEI!"
+    ? "CHAVE COLETADA"
     : game.keySpawned
-      ? "CHAVE NA SALA CENTRAL"
-      : `MONTE UMA SOMA COM VALOR ${targetCharge} PARA DESBLOQUEAR A CHAVE`;
+      ? "CHAVE LIBERADA"
+      : `META: ${targetCharge} PARA LIBERAR A CHAVE`;
   const keyClass = game.hasKey ? "collected" : game.keySpawned ? "available" : "locked";
   hudEl.innerHTML = `
     <span><strong>${level.name}</strong></span>
