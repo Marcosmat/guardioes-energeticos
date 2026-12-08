@@ -416,26 +416,27 @@ body {
   }
 
   .game-screen .touch-controls {
-    position: absolute;
-    z-index: 2;
-    inset: auto 0 0;
+    position: relative;
     display: none;
     align-items: flex-end;
     justify-content: space-between;
     width: 100%;
-    padding: 8px;
-    border: 0;
-    background: transparent;
-    pointer-events: none;
+    min-height: 148px;
+    margin-top: 4px;
+    padding: 6px clamp(4px, 2vw, 12px);
+    border-top: 2px solid #304756;
+    background: #12202b;
+    pointer-events: auto;
     touch-action: none;
   }
 
   body.touch-layout.game-playing .game-screen .touch-controls {
     display: flex;
+    align-items: center;
   }
 
   .game-screen .touch-dpad {
-    --touch-size: clamp(40px, 11vw, 48px);
+    --touch-size: clamp(42px, 11vw, 48px);
     display: grid;
     grid-template-columns: repeat(3, var(--touch-size));
     grid-template-rows: repeat(3, var(--touch-size));
@@ -489,12 +490,3 @@ body {
   }
 }
 
-@media (max-width: 360px) {
-  .game-screen .touch-dpad {
-    grid-template-columns: repeat(2, var(--touch-size));
-    grid-template-rows: repeat(2, var(--touch-size));
-    grid-template-areas:
-      "up right"
-      "left down";
-  }
-}

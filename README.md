@@ -14,7 +14,7 @@ Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abr
 
 Em telas estreitas ou com ponteiro de toque, a câmera acompanha o personagem e o minimapa mantém a orientação geral. O tamanho do canvas é recalculado ao redimensionar ou girar a tela, preserva a proporção e reserva espaço para HUD e instruções. O zoom da câmera e o tamanho do minimapa são ajustáveis em `js/config.js`.
 
-O início agora segue quatro telas curtas: nome do jogo e botão **INICIAR**, missão e regras, seleção de um personagem por vez com setas, e então a fase. Durante o jogo, os controles direcionais e o botão de ação ficam semitransparentes nos cantos inferiores da área jogável.
+O início agora segue quatro telas curtas: nome do jogo e botão **INICIAR**, missão e regras, seleção de um personagem por vez com setas, e então a fase. Em telas de toque, os controles direcionais e o botão de ação ficam em uma faixa própria abaixo do cenário, sem cobrir o personagem nem o mapa.
 
 ## Como adicionar uma fase
 
