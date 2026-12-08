@@ -4,6 +4,7 @@ export class InputHandler {
     this.keysDown = new Set();
     this.justPressed = new Set();
     this.clickQueue = [];
+    this.touchPointers = new Map();
 
     window.addEventListener("keydown", (e) => {
       const code = e.code;
@@ -29,6 +30,37 @@ export class InputHandler {
         y: (e.clientY - rect.top) * scaleY
       });
     });
+
+    document.querySelectorAll(".touch-controls [data-key]").forEach((button) => {
+      button.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const code = button.dataset.key;
+        this.pressKey(code);
+        this.touchPointers.set(e.pointerId, code);
+        button.setPointerCapture(e.pointerId);
+      });
+
+      const releasePointer = (e) => {
+        const code = this.touchPointers.get(e.pointerId);
+        if (!code) return;
+        this.touchPointers.delete(e.pointerId);
+        this.releaseKey(code);
+      };
+
+      button.addEventListener("pointerup", releasePointer);
+      button.addEventListener("pointercancel", releasePointer);
+      button.addEventListener("lostpointercapture", releasePointer);
+      button.addEventListener("contextmenu", (e) => e.preventDefault());
+    });
+  }
+
+  pressKey(code) {
+    if (!this.keysDown.has(code)) this.justPressed.add(code);
+    this.keysDown.add(code);
+  }
+
+  releaseKey(code) {
+    this.keysDown.delete(code);
   }
 
   isDown(code) {

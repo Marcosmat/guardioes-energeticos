@@ -3,15 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Jornada dos Números</title>
+  <title>Núcleo de Energia</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <main class="app">
     <header class="hud" id="hud"></header>
     <div class="canvas-wrapper">
-      <canvas id="gameCanvas" width="640" height="448"></canvas>
+      <canvas id="gameCanvas" width="640" height="576"></canvas>
     </div>
+    <nav class="touch-controls" aria-label="Controles de toque">
+      <button class="touch-key key-up" type="button" data-key="ArrowUp" aria-label="Mover para cima">▲</button>
+      <button class="touch-key key-left" type="button" data-key="ArrowLeft" aria-label="Mover para a esquerda">◀</button>
+      <button class="touch-key key-action" type="button" data-key="KeyE" aria-label="Acionar o botão de energia">AÇÃO</button>
+      <button class="touch-key key-right" type="button" data-key="ArrowRight" aria-label="Mover para a direita">▶</button>
+      <button class="touch-key key-down" type="button" data-key="ArrowDown" aria-label="Mover para baixo">▼</button>
+    </nav>
     <footer class="controls-hint" id="controlsHint"></footer>
   </main>
 

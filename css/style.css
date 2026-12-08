@@ -1,13 +1,11 @@
 :root {
-  --bg-page: #18201c;
-  --panel-bg: #232f29;
-  --panel-border: #3d5247;
-  --text-main: #f4f7f2;
-  --text-muted: #b7c6bc;
-  --accent: #4ecdc4;
-  --accent-warn: #ff6b6b;
-  --grass-base: #5fa346;
-  --grass-alt: #55943e;
+  --bg-page: #101922;
+  --panel-bg: #1b2b38;
+  --panel-border: #496779;
+  --text-main: #effaff;
+  --text-muted: #b8cbd6;
+  --accent: #55e6f2;
+  --accent-warn: #ff6878;
 }
 
 * {
@@ -29,10 +27,10 @@ body {
 
 .app {
   width: 100%;
-  max-width: 720px;
+  max-width: 760px;
   background: var(--panel-bg);
   border: 3px solid var(--panel-border);
-  border-radius: 8px;
+  border-radius: 4px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -40,24 +38,71 @@ body {
 }
 
 .hud {
-  min-height: 36px;
+  order: 0;
+  min-height: 42px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   font-size: 14px;
   padding: 6px 10px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 4px;
+  background: #12202b;
+  border: 2px solid #304756;
+  border-radius: 2px;
+}
+
+.charge-display {
+  color: var(--accent);
+  letter-spacing: 0.03em;
+}
+
+.key-status,
+.robot-warning {
+  border: 2px solid;
+  padding: 3px 6px;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+
+.key-status {
+  color: #17232d;
+  background: #ffbf5b;
+  border-color: #fff0bd;
+}
+
+.key-status.available,
+.key-status.collected {
+  color: #17232d;
+  background: #ffe083;
+  border-color: #fff8d8;
+  box-shadow: 0 0 0 2px #d98732;
+}
+
+.robot-warning {
+  color: #fff3f4;
+  background: #8d293b;
+  border-color: #ff8491;
+}
+
+.robot-warning strong {
+  color: #ffffff;
+  font-size: 1.15em;
 }
 
 .canvas-wrapper {
+  order: 1;
   display: flex;
   justify-content: center;
-  background: #101613;
+  background: #0c141c;
   border: 2px solid var(--panel-border);
-  border-radius: 4px;
+  border-radius: 2px;
   overflow: hidden;
+}
+
+.touch-controls {
+  order: 3;
+  display: none;
 }
 
 canvas {
@@ -71,7 +116,122 @@ canvas {
 }
 
 .controls-hint {
-  font-size: 12px;
+  order: 2;
+  font-size: 13px;
   color: var(--text-muted);
   text-align: center;
+  line-height: 1.55;
+}
+
+.touch-key:focus-visible {
+  outline: 3px solid #fff0bd;
+  outline-offset: 3px;
+}
+
+@media (pointer: coarse), (max-width: 720px) {
+  body {
+    padding: 8px;
+    align-items: flex-start;
+  }
+
+  .app {
+    padding: 8px;
+  }
+
+  .hud {
+    justify-content: center;
+    font-size: 12px;
+    gap: 8px;
+    padding: 8px 6px;
+  }
+
+  .charge-display {
+    font-size: 16px;
+    padding: 3px 8px;
+    border: 2px solid #55e6f2;
+    background: #10232e;
+  }
+
+  .key-status,
+  .robot-warning {
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .canvas-wrapper {
+    width: 100%;
+  }
+
+  .touch-controls {
+    display: grid;
+    grid-template-columns: repeat(3, clamp(60px, 18vw, 72px));
+    grid-template-rows: repeat(3, clamp(54px, 16vw, 64px));
+    grid-template-areas:
+      ". up ."
+      "left action right"
+      ". down .";
+    gap: clamp(4px, 1.2vw, 7px);
+    justify-content: center;
+    padding: 10px 0 4px;
+    touch-action: none;
+  }
+
+  .touch-key {
+    min-width: 60px;
+    min-height: 54px;
+    border: 3px solid #496779;
+    border-radius: 2px;
+    background: linear-gradient(#29404e 0 48%, #1b2b38 49% 100%);
+    color: var(--text-main);
+    box-shadow: 0 4px #0a1219, inset 0 2px #607b89;
+    font: bold 24px "Courier New", Courier, monospace;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .touch-key:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px #0a1219;
+    border-color: var(--accent);
+  }
+
+  .key-up { grid-area: up; }
+  .key-left { grid-area: left; }
+  .key-action {
+    grid-area: action;
+    border-color: var(--accent-warn);
+    color: #fff3f4;
+    background: linear-gradient(#c94450 0 48%, #852c39 49% 100%);
+    box-shadow: 0 4px #4e1b25, inset 0 2px #ff9a91;
+    font-size: 12px;
+  }
+  .key-right { grid-area: right; }
+  .key-down { grid-area: down; }
+}
+
+@media (max-width: 480px) {
+  body {
+    padding: 4px;
+  }
+
+  .app {
+    padding: 4px;
+    gap: 7px;
+    border-width: 2px;
+  }
+
+  .canvas-wrapper {
+    border-width: 1px;
+  }
+
+  .hud {
+    gap: 6px;
+    padding: 7px 4px;
+  }
+
+  .controls-hint {
+    font-size: 13px;
+    padding: 0 4px;
+  }
 }

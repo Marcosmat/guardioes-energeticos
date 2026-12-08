@@ -1,26 +1,46 @@
 export const CHARACTERS = [
   {
-    id: "explorador_vermelho",
-    name: "Kael",
-    role: "Guia de Campo",
+    id: "caio",
+    name: "Caio",
+    role: "Eng. robótica",
     sprite: "assets/sprites/hero_01.png",
-    fallbackColor: "#e63946",
-    accentColor: "#ffb703"
+    fallbackColor: "#315f9d",
+    accentColor: "#36d9e8",
+    hairColor: "#56382e",
+    hairHighlight: "#bc7957",
+    hairStyle: "swept"
   },
   {
-    id: "guardia_rosa",
-    name: "Lyra",
-    role: "Cartógrafa",
+    id: "luna",
+    name: "Luna",
+    role: "Cientista de dados",
     sprite: "assets/sprites/hero_02.png",
-    fallbackColor: "#e05780",
-    accentColor: "#ffd166"
+    fallbackColor: "#673c83",
+    accentColor: "#ffbf5b",
+    hairColor: "#d6a92e",
+    hairHighlight: "#ffe977",
+    hairStyle: "twinTails"
   },
   {
-    id: "viajante_verde",
-    name: "Bram",
-    role: "Batedor",
+    id: "davi",
+    name: "Davi",
+    role: "Técnico de energia",
     sprite: "assets/sprites/hero_03.png",
-    fallbackColor: "#2a9d8f",
-    accentColor: "#a8dadc"
+    fallbackColor: "#26735e",
+    accentColor: "#52d5ae",
+    hairColor: "#252b32",
+    hairHighlight: "#77828a",
+    hairStyle: "spiky"
+  },
+  {
+    id: "bia",
+    name: "Bia",
+    role: "Eng. de sistemas",
+    sprite: "assets/sprites/hero_04.png",
+    fallbackColor: "#b64d63",
+    accentColor: "#68a9ff",
+    hairColor: "#713427",
+    hairHighlight: "#c87853",
+    hairStyle: "ponytail"
   }
 ];
