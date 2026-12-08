@@ -8,22 +8,58 @@
 </head>
 <body>
   <main class="app">
-    <header class="hud" id="hud"></header>
-    <div class="game-layout">
-      <div class="canvas-wrapper">
-        <canvas id="gameCanvas" width="640" height="576"></canvas>
-      </div>
-      <nav class="touch-controls" aria-label="Controles de toque">
-        <div class="touch-dpad" aria-label="Movimentação">
-          <button class="touch-key key-up" type="button" data-key="ArrowUp" aria-label="Mover para cima">▲</button>
-          <button class="touch-key key-left" type="button" data-key="ArrowLeft" aria-label="Mover para a esquerda">◀</button>
-          <button class="touch-key key-right" type="button" data-key="ArrowRight" aria-label="Mover para a direita">▶</button>
-          <button class="touch-key key-down" type="button" data-key="ArrowDown" aria-label="Mover para baixo">▼</button>
+    <section class="flow-screen start-screen" id="startScreen">
+      <h1 id="gameTitle"></h1>
+      <button class="primary-button" id="startButton" type="button" data-action="begin"></button>
+    </section>
+
+    <section class="flow-screen instructions-screen" id="instructionsScreen" hidden>
+      <h1>Missão: acender o salão!</h1>
+      <p class="mission-intro">Encontre os raios e abra a saída do labirinto!</p>
+      <ol class="mission-steps">
+        <li>Aperte o botão vermelho para pegar um raio.</li>
+        <li>Os raios somam. Cuidado: o robô tira energia!</li>
+        <li>Faça <strong>exatamente <span id="missionTarget"></span></strong>, pegue a chave e saia.</li>
+      </ol>
+      <p class="mission-tip">Use as setinhas da tela ou do teclado para andar. Se passar da meta, volte pela reta numérica!</p>
+      <button class="primary-button" type="button" data-action="show-characters">OK</button>
+    </section>
+
+    <section class="flow-screen character-screen" id="characterScreen" hidden>
+      <h1>Quem vai explorar?</h1>
+      <p class="screen-subtitle">Escolha seu companheiro de missão.</p>
+      <div class="character-carousel">
+        <button class="carousel-arrow" type="button" data-action="previous-character" aria-label="Personagem anterior">◀</button>
+        <div class="character-preview-frame">
+          <canvas id="characterPreview" width="192" height="192" aria-label="Prévia do personagem"></canvas>
         </div>
-        <button class="touch-key key-action" type="button" data-key="KeyE" aria-label="Acionar o botão de energia">AÇÃO</button>
-      </nav>
-    </div>
-    <footer class="controls-hint" id="controlsHint"></footer>
+        <button class="carousel-arrow" type="button" data-action="next-character" aria-label="Próximo personagem">▶</button>
+      </div>
+      <div class="character-info" aria-live="polite">
+        <h2 id="characterName"></h2>
+        <p id="characterRole"></p>
+      </div>
+      <button class="primary-button" type="button" data-action="confirm-character">OK</button>
+    </section>
+
+    <section class="game-screen" id="gameScreen" hidden>
+      <header class="hud" id="hud"></header>
+      <div class="game-layout">
+        <div class="canvas-wrapper">
+          <canvas id="gameCanvas" width="640" height="576"></canvas>
+          <nav class="touch-controls" aria-label="Controles de toque">
+            <div class="touch-dpad" aria-label="Movimentação">
+              <button class="touch-key key-up" type="button" data-key="ArrowUp" aria-label="Mover para cima">▲</button>
+              <button class="touch-key key-left" type="button" data-key="ArrowLeft" aria-label="Mover para a esquerda">◀</button>
+              <button class="touch-key key-right" type="button" data-key="ArrowRight" aria-label="Mover para a direita">▶</button>
+              <button class="touch-key key-down" type="button" data-key="ArrowDown" aria-label="Mover para baixo">▼</button>
+            </div>
+            <button class="touch-key key-action" type="button" data-key="KeyE" aria-label="Acionar o botão de energia">AÇÃO</button>
+          </nav>
+        </div>
+      </div>
+      <footer class="controls-hint" id="controlsHint"></footer>
+    </section>
   </main>
 
   <script type="module" src="js/main.js"></script>

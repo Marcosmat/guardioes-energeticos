@@ -27,20 +27,24 @@ export class Renderer {
       ctx.fillRect(left + x, top + y, width, height);
     };
     const bob = stepPhase ? 1 : 0;
-    r(3, -2, 6, 2, "#455965");
-    r(4, -1, 4, 1, "#b8cbd1");
-    r(1, 0, 10, 19, "#111b24");
-    r(2, 1, 8, 17, "#80949d");
-    r(3, 3, 6, 12, "#1c3039");
-    r(4, 4 + bob, 4, 10, "#49d6e5");
-    r(4, 4 + bob, 1, 8, "#c4fbff");
-    r(5, 5 + bob, 2, 7, "#137e91");
-    r(6, 6 + bob, 1, 3, "#ffe36b");
-    r(5, 8 + bob, 2, 2, "#ffe36b");
-    r(4, 10 + bob, 2, 2, "#ffe36b");
-    r(3, 15, 6, 1, "#a9bbc1");
-    r(2, 16, 8, 2, "#536a75");
-    r(3, 17, 6, 1, "#c2d0d5");
+    r(2, 0, 14, 30, "#111b24");
+    r(3, 1, 12, 27, "#667a86");
+    r(4, 2, 10, 24, "#a4b7bf");
+    r(5, 4, 8, 19, "#1c3039");
+    r(6, 5 + bob, 6, 17, "#20aebe");
+    r(6, 5 + bob, 2, 15, "#d5ffff");
+    r(8, 6 + bob, 3, 14, "#58e3eb");
+    r(11, 7 + bob, 1, 12, "#16899a");
+    r(5, 3, 8, 2, "#d4e5e9");
+    r(6, 23, 6, 2, "#8ca2ac");
+    r(4, 26, 10, 2, "#273b47");
+    r(6, 8 + bob, 2, 3, "#fff1a1");
+    r(8, 10 + bob, 3, 3, "#ffcb4f");
+    r(7, 13 + bob, 3, 3, "#ffcb4f");
+    r(6, 16 + bob, 4, 2, "#ffcb4f");
+    r(5, 27, 8, 2, "#c9d8dd");
+    r(2, 8, 2, 4, "#d2e0e4");
+    r(14, 8, 2, 4, "#526772");
   }
 
   drawPixelCharacter(ctx, char, facing, stepPhase) {
@@ -120,6 +124,19 @@ export class Renderer {
       r(23, 18, 3, 1, "#a94b4b");
       r(11, 15, 3, 4, "#687e89");
       r(12, 17, 2, 1, accent);
+      r(15, 25, 3, 2, "#c7d7dc");
+      r(17, 26, 2, 1, "#f5d166");
+      r(18, 29, 5, 1, "#9edee0");
+      r(20, 30, 2, 6, "#192a35");
+      r(21, 31, 1, 4, accent);
+      r(25, 32, 3, 2, "#dce9ec");
+      r(17, 37, 5, 2, "#7f959f");
+      r(24, 37, 5, 2, "#a8bac1");
+      r(16, 40, 4, 2, "#f5d166");
+      r(14, 45, 10, 1, "#c7d7dc");
+      r(26, 45, 8, 1, "#c7d7dc");
+      r(14, 47, 10, 1, "#516975");
+      r(25, 47, 10, 1, "#516975");
       return;
     }
 
@@ -140,6 +157,14 @@ export class Renderer {
     r(21 - step, 45, 10, 2, "#111a22");
     r(14 + step, 44, 5, 1, "#c2d0d5");
     r(23 - step, 44, 5, 1, "#c2d0d5");
+    r(14 + step, 36, 6, 3, outline);
+    r(15 + step, 36, 4, 2, "#9eafb6");
+    r(16 + step, 37, 2, 1, "#e5eef0");
+    r(22 - step, 36, 6, 3, outline);
+    r(23 - step, 36, 4, 2, "#9eafb6");
+    r(24 - step, 37, 2, 1, "#e5eef0");
+    r(14 + step, 46, 8, 1, "#f5d166");
+    r(21 - step, 46, 8, 1, "#f5d166");
 
     r(10, 21, 20, 13, outline);
     r(12, 22, 16, 10, back ? "#334a58" : suit);
@@ -162,6 +187,21 @@ export class Renderer {
     r(28, 26, 3, 3, "#d8e6e9");
     r(13, 21, 2, 1, "#e6f3f5");
     r(25, 21, 2, 1, "#e6f3f5");
+    r(14, 24, 3, 3, "#d8e6e9");
+    r(15, 25, 1, 1, "#ffffff");
+    r(25, 24, 3, 3, "#9eafb6");
+    r(26, 25, 1, 1, "#e9f4f6");
+    r(15, 28, 2, 4, accent);
+    r(17, 28, 1, 2, "#e4ffff");
+    r(23, 27, 4, 2, "#f5d166");
+    r(24, 28, 2, 1, "#fff1a1");
+    r(18, 30, 1, 3, "#a9bbc3");
+    r(21, 30, 1, 3, "#a9bbc3");
+    r(20, 33, 2, 1, "#ffe17b");
+    r(14, 31, 2, 3, "#344b58");
+    r(27, 31, 2, 3, "#253945");
+    r(12, 24, 1, 2, "#f5d166");
+    r(30, 24, 1, 2, "#f5d166");
 
     if (back) {
       r(11, 20, 18, 13, outline);
@@ -237,6 +277,19 @@ export class Renderer {
       r(12, 8, 1, 3, "#d1e0e3");
       r(27, 6, 2, 7, "#6a808a");
       r(28, 8, 1, 3, "#d1e0e3");
+      r(14, 7, 1, 4, "#e9f4f6");
+      r(15, 6, 2, 1, "#e9f4f6");
+      r(24, 8, 3, 1, "#e4ffff");
+      r(26, 9, 2, 2, "#d1ffff");
+      r(18, 22, 1, 1, "#ffffff");
+      r(22, 22, 1, 1, "#ffffff");
+      r(17, 21, 2, 1, "#855347");
+      r(22, 21, 2, 1, "#855347");
+      r(20, 23, 1, 1, "#d38d70");
+      r(17, 27, 2, 1, "#f5d166");
+      r(21, 27, 2, 1, "#f5d166");
+      r(18, 29, 2, 1, "#d9e7ea");
+      r(24, 29, 2, 1, "#d9e7ea");
     }
 
     if (stepPhase) {
@@ -302,162 +355,6 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sprite, x + (size - drawWidth) / 2, y, drawWidth, size);
     ctx.restore();
-  }
-
-  drawTitleScreen(characters, selectedIndex, level) {
-    const ctx = this.ctx;
-    this.clear();
-    this.lastHitboxes = [];
-    this.camera = { zoom: 1, offsetX: 0, offsetY: 0 };
-    this.minimapBounds = null;
-
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.font = "bold 28px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(CONFIG.gameTitle, this.canvas.width / 2, 54);
-    ctx.fillStyle = CONFIG.colors.textSecondary;
-    ctx.font = "14px 'Courier New', monospace";
-    ctx.fillText(CONFIG.subtitle, this.canvas.width / 2, 82);
-    const targetCharge = level.numberLine.keyUnlockCharge;
-
-    if (this.canvas.clientWidth > 0 && this.canvas.clientWidth < 480) {
-      this.drawCompactTitleScreen(characters, selectedIndex, targetCharge);
-      return;
-    }
-
-    const cardW = 140;
-    const cardH = 190;
-    const gap = 12;
-    const totalW = characters.length * cardW + (characters.length - 1) * gap;
-    const startX = Math.floor((this.canvas.width - totalW) / 2);
-    const cardY = 112;
-
-    characters.forEach((char, idx) => {
-      const x = startX + idx * (cardW + gap);
-      const isSelected = idx === selectedIndex;
-      ctx.fillStyle = isSelected ? CONFIG.colors.cardSelected : CONFIG.colors.cardBg;
-      ctx.fillRect(x, cardY, cardW, cardH);
-      ctx.strokeStyle = isSelected ? CONFIG.colors.accent : CONFIG.colors.cardBorder;
-      ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.strokeRect(x, cardY, cardW, cardH);
-      this.drawCharacterSprite(char, x + (cardW - 104) / 2, cardY, 104);
-
-      ctx.fillStyle = CONFIG.colors.textPrimary;
-      ctx.font = "bold 16px 'Courier New', monospace";
-      ctx.textAlign = "center";
-      ctx.fillText(char.name, x + cardW / 2, cardY + 116);
-      ctx.fillStyle = CONFIG.colors.textSecondary;
-      ctx.font = "11px 'Courier New', monospace";
-      ctx.fillText(char.role, x + cardW / 2, cardY + 136, cardW - 8);
-
-      if (isSelected) {
-        ctx.fillStyle = CONFIG.colors.accent;
-        ctx.font = "bold 11px 'Courier New', monospace";
-        ctx.fillText("[ SELECIONADO ]", x + cardW / 2, cardY + 166);
-      } else {
-        ctx.fillStyle = CONFIG.colors.textSecondary;
-        ctx.font = "11px 'Courier New', monospace";
-        ctx.fillText("TECNOLOGIA", x + cardW / 2, cardY + 166);
-      }
-      this.lastHitboxes.push({ id: "select_char", index: idx, x, y: cardY, w: cardW, h: cardH });
-    });
-
-    const btnW = 220;
-    const btnH = 44;
-    const btnX = Math.floor((this.canvas.width - btnW) / 2);
-    const btnY = 335;
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.fillRect(btnX, btnY, btnW, btnH);
-    ctx.fillStyle = CONFIG.colors.skyOrBackdrop;
-    ctx.font = "bold 16px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(CONFIG.startButtonLabel, btnX + btnW / 2, btnY + 28);
-    this.lastHitboxes.push({ id: "start_game", x: btnX, y: btnY, w: btnW, h: btnH });
-
-    ctx.fillStyle = CONFIG.colors.cardBg;
-    ctx.fillRect(24, 393, this.canvas.width - 48, 132);
-    ctx.strokeStyle = CONFIG.colors.cardBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, 393, this.canvas.width - 48, 132);
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.font = "bold 15px 'Courier New', monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("COMO JOGAR", 40, 416);
-    ctx.fillStyle = CONFIG.colors.textPrimary;
-    ctx.font = "12px 'Courier New', monospace";
-    ctx.fillText("1. Chegue perto do botão vermelho e aperte E.", 40, 439);
-    ctx.fillText("2. Pegue os raios para somar. Cuidado com o robô!", 40, 462);
-    ctx.fillText(`3. Faça ${targetCharge}, pegue a chave dourada e vá até a porta.`, 40, 485);
-    ctx.fillStyle = CONFIG.colors.textSecondary;
-    ctx.fillText("Ande com as setas/WASD ou use os controles de toque.", 40, 508);
-  }
-
-  drawCompactTitleScreen(characters, selectedIndex, targetCharge) {
-    const ctx = this.ctx;
-    const cardW = 286;
-    const cardH = 124;
-    const gapX = 12;
-    const gapY = 8;
-    const startX = Math.floor((this.canvas.width - cardW * 2 - gapX) / 2);
-    const startY = 96;
-
-    characters.forEach((char, idx) => {
-      const col = idx % 2;
-      const row = Math.floor(idx / 2);
-      const x = startX + col * (cardW + gapX);
-      const y = startY + row * (cardH + gapY);
-      const isSelected = idx === selectedIndex;
-      ctx.fillStyle = isSelected ? CONFIG.colors.cardSelected : CONFIG.colors.cardBg;
-      ctx.fillRect(x, y, cardW, cardH);
-      ctx.strokeStyle = isSelected ? CONFIG.colors.accent : CONFIG.colors.cardBorder;
-      ctx.lineWidth = isSelected ? 3 : 2;
-      ctx.strokeRect(x, y, cardW, cardH);
-      this.drawCharacterSprite(char, x + 7, y + 18, 88);
-
-      const textX = x + 91;
-      const textW = cardW - 101;
-      ctx.textAlign = "center";
-      ctx.fillStyle = CONFIG.colors.textPrimary;
-      ctx.font = "bold 18px 'Courier New', monospace";
-      ctx.fillText(char.name, textX + textW / 2, y + 41);
-      ctx.fillStyle = CONFIG.colors.textSecondary;
-      ctx.font = "13px 'Courier New', monospace";
-      ctx.fillText(char.role, textX + textW / 2, y + 63, textW);
-      ctx.fillStyle = isSelected ? CONFIG.colors.accent : CONFIG.colors.amber;
-      ctx.font = "bold 11px 'Courier New', monospace";
-      ctx.fillText(isSelected ? "SELECIONADO" : "TOQUE PARA ESCOLHER",
-        textX + textW / 2, y + 94, textW);
-      this.lastHitboxes.push({ id: "select_char", index: idx, x, y, w: cardW, h: cardH });
-    });
-
-    const btnW = 220;
-    const btnH = 42;
-    const btnX = Math.floor((this.canvas.width - btnW) / 2);
-    const btnY = 360;
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.fillRect(btnX, btnY, btnW, btnH);
-    ctx.fillStyle = CONFIG.colors.skyOrBackdrop;
-    ctx.font = "bold 16px 'Courier New', monospace";
-    ctx.textAlign = "center";
-    ctx.fillText(CONFIG.startButtonLabel, btnX + btnW / 2, btnY + 27);
-    this.lastHitboxes.push({ id: "start_game", x: btnX, y: btnY, w: btnW, h: btnH });
-
-    ctx.fillStyle = CONFIG.colors.cardBg;
-    ctx.fillRect(24, 416, this.canvas.width - 48, 144);
-    ctx.strokeStyle = CONFIG.colors.cardBorder;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(24, 416, this.canvas.width - 48, 144);
-    ctx.textAlign = "left";
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.font = "bold 15px 'Courier New', monospace";
-    ctx.fillText("COMO JOGAR", 40, 439);
-    ctx.fillStyle = CONFIG.colors.textPrimary;
-    ctx.font = "12px 'Courier New', monospace";
-    ctx.fillText("1. Toque em AÇÃO ou aperte E perto do botão.", 40, 463);
-    ctx.fillText(`2. Some até ${targetCharge}, pegue a chave e vá à saída.`, 40, 486);
-    ctx.fillText("3. Desvie do robô: ele tira energia!", 40, 509);
-    ctx.fillStyle = CONFIG.colors.textSecondary;
-    ctx.fillText("Setas ou controles de toque: mover.", 40, 532);
   }
 
   drawFloor(col, row) {
@@ -1021,11 +918,13 @@ export class Renderer {
 
     if (game.keySpawned && !game.hasKey) this.drawKey(level.key.col, level.key.row, now);
     this.drawRobot(level.robot, robot);
+    const characterSize = Math.round(tile * 1.12);
+    const characterInset = (characterSize - tile) / 2;
     this.drawCharacterSprite(
       character,
-      CONFIG.levelMapOffsetX + playerCol * tile,
-      CONFIG.levelMapOffsetY + playerRow * tile,
-      tile,
+      CONFIG.levelMapOffsetX + playerCol * tile - characterInset,
+      CONFIG.levelMapOffsetY + playerRow * tile - characterInset,
+      characterSize,
       game.facing,
       game.move ? game.stepPhase : 0
     );

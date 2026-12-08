@@ -12,7 +12,9 @@ Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abr
 - `js/main.js`: ciclo do jogo, fluxo de telas e conexão entre estado, entrada e renderização.
 - `js/characters.js` e `js/assetsLoader.js`: personagens e carregamento de recursos com fallbacks.
 
-Em telas estreitas ou com ponteiro de toque, a câmera acompanha o personagem e o minimapa mantém a orientação geral. No retrato, os controles de toque aparecem em um painel próprio abaixo do cenário; em paisagem com pouca altura, ficam ao lado do cenário. Em ambos os casos não cobrem o mapa. O tamanho do canvas é recalculado ao redimensionar ou girar a tela: considera a largura e a altura disponíveis, preserva a proporção e reserva espaço para HUD, controles e instruções. O zoom da câmera e o tamanho do minimapa são ajustáveis em `js/config.js`.
+Em telas estreitas ou com ponteiro de toque, a câmera acompanha o personagem e o minimapa mantém a orientação geral. O tamanho do canvas é recalculado ao redimensionar ou girar a tela, preserva a proporção e reserva espaço para HUD e instruções. O zoom da câmera e o tamanho do minimapa são ajustáveis em `js/config.js`.
+
+O início agora segue quatro telas curtas: nome do jogo e botão **INICIAR**, missão e regras, seleção de um personagem por vez com setas, e então a fase. Durante o jogo, os controles direcionais e o botão de ação ficam semitransparentes nos cantos inferiores da área jogável.
 
 ## Como adicionar uma fase
 

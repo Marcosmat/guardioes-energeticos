@@ -1,8 +1,6 @@
 export const CONFIG = {
   gameTitle: "Núcleo de Energia",
-  subtitle: "Escolha sua equipe de exploração tecnológica",
-  startButtonLabel: "INICIAR FASE 1",
-  backButtonLabel: "TROCAR PERSONAGEM",
+  startButtonLabel: "INICIAR",
   tileSize: 48,
   levelMapOffsetX: 8,
   levelMapOffsetY: 96,

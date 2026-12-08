@@ -18,22 +18,58 @@ import {
 const canvas = document.getElementById("gameCanvas");
 const hudEl = document.getElementById("hud");
 const hintEl = document.getElementById("controlsHint");
+const gameTitleEl = document.getElementById("gameTitle");
+const startButtonEl = document.getElementById("startButton");
+const missionTargetEl = document.getElementById("missionTarget");
+const startScreenEl = document.getElementById("startScreen");
+const instructionsScreenEl = document.getElementById("instructionsScreen");
+const characterScreenEl = document.getElementById("characterScreen");
+const gameScreenEl = document.getElementById("gameScreen");
+const characterPreviewCanvas = document.getElementById("characterPreview");
+const characterNameEl = document.getElementById("characterName");
+const characterRoleEl = document.getElementById("characterRole");
 const appEl = document.querySelector(".app");
-const gameLayoutEl = document.querySelector(".game-layout");
+const gameScreenStyleTarget = document.querySelector(".game-screen");
 const canvasWrapperEl = document.querySelector(".canvas-wrapper");
-const touchControlsEl = document.querySelector(".touch-controls");
 
 const assets = new AssetsLoader();
 const input = new InputHandler(canvas);
 const renderer = new Renderer(canvas, assets);
+const characterPreviewRenderer = new Renderer(characterPreviewCanvas, assets);
 
 const state = {
-  screen: "TITLE",
+  screen: "START",
   selectedCharIndex: 0,
   currentLevelIndex: 0,
   game: null,
   pendingVictory: false
 };
+
+function showScreen(screen) {
+  state.screen = screen;
+  startScreenEl.hidden = screen !== "START";
+  instructionsScreenEl.hidden = screen !== "INSTRUCTIONS";
+  characterScreenEl.hidden = screen !== "CHARACTER_SELECT";
+  gameScreenEl.hidden = screen !== "PLAYING" && screen !== "WON";
+  document.body.classList.toggle("game-playing", screen === "PLAYING");
+  scheduleResponsiveLayout();
+}
+
+function updateCharacterPreview() {
+  const character = getSelectedCharacter();
+  characterNameEl.textContent = character.name;
+  characterRoleEl.textContent = character.role;
+  characterPreviewCanvas.setAttribute("aria-label", `Prévia de ${character.name}`);
+  characterPreviewRenderer.clear();
+  characterPreviewRenderer.drawCharacterSprite(character, 0, 0, 192);
+}
+
+function changeCharacter(direction) {
+  state.selectedCharIndex =
+    (state.selectedCharIndex + direction + CHARACTERS.length) % CHARACTERS.length;
+  updateCharacterPreview();
+  assets.playSound("select");
+}
 
 let responsiveLayoutScheduled = false;
 
@@ -51,31 +87,25 @@ function updateResponsiveLayout() {
     return;
   }
 
+  if (gameScreenEl.hidden) {
+    canvas.style.width = "";
+    return;
+  }
+
   const wrapperWidth = canvasWrapperEl.clientWidth;
   if (!wrapperWidth) return;
 
   const appStyle = window.getComputedStyle(appEl);
   const bodyStyle = window.getComputedStyle(document.body);
+  const gameScreenStyle = window.getComputedStyle(gameScreenStyleTarget);
   const appPadding = parseFloat(appStyle.paddingTop) + parseFloat(appStyle.paddingBottom);
-  const appGap = parseFloat(appStyle.rowGap) || 0;
   const bodyPadding = parseFloat(bodyStyle.paddingTop) + parseFloat(bodyStyle.paddingBottom);
-  const controlsVisible = document.body.classList.contains("game-playing");
-  const controlsBesideCanvas = controlsVisible &&
-    viewportWidth > viewportHeight &&
-    viewportHeight <= 700;
-  const controlsHeight = controlsVisible && !controlsBesideCanvas
-    ? touchControlsEl.getBoundingClientRect().height
-    : 0;
-  const gameGap = controlsVisible && !controlsBesideCanvas
-    ? (parseFloat(window.getComputedStyle(gameLayoutEl).rowGap) || 0)
-    : 0;
+  const gameGap = parseFloat(gameScreenStyle.rowGap) || 0;
   const reservedHeight = hudEl.getBoundingClientRect().height +
     hintEl.getBoundingClientRect().height +
-    controlsHeight +
     appPadding +
     bodyPadding +
-    appGap * 2 +
-    gameGap +
+    gameGap * 2 +
     16;
   const availableHeight = Math.max(160, viewportHeight - reservedHeight);
   const aspectRatio = canvas.width / canvas.height;
@@ -98,7 +128,7 @@ window.addEventListener("resize", scheduleResponsiveLayout);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResponsiveLayout);
 if ("ResizeObserver" in window) {
   const layoutObserver = new ResizeObserver(scheduleResponsiveLayout);
-  [appEl, hudEl, canvasWrapperEl, touchControlsEl, hintEl].forEach((element) => {
+  [appEl, hudEl, gameScreenEl, canvasWrapperEl, hintEl].forEach((element) => {
     layoutObserver.observe(element);
   });
 }
@@ -119,36 +149,22 @@ function startLevel(levelIdx, now = performance.now()) {
   state.currentLevelIndex = levelIdx;
   state.game = createGameState(getCurrentLevel(), now);
   state.pendingVictory = false;
-  state.screen = "PLAYING";
+  showScreen("PLAYING");
   assets.playSound("select");
 }
 
 function returnToMenu() {
-  state.screen = "TITLE";
+  state.game = null;
   state.pendingVictory = false;
+  showScreen("START");
   assets.playSound("select");
 }
 
 function updateHud() {
+  if (state.screen !== "PLAYING" && state.screen !== "WON") return;
+
   const char = getSelectedCharacter();
   const muteLabel = assets.muted ? "Som: OFF (M)" : "Som: ON (M)";
-  const showTouchControls = state.screen === "PLAYING";
-  if (document.body.classList.contains("game-playing") !== showTouchControls) {
-    document.body.classList.toggle("game-playing", showTouchControls);
-    scheduleResponsiveLayout();
-  }
-
-  if (state.screen === "TITLE") {
-    hudEl.innerHTML = `
-      <span><strong>${CONFIG.gameTitle}</strong></span>
-      <span>Equipe: <strong>${char.name}</strong></span>
-      <span>${muteLabel}</span>
-    `;
-    hintEl.textContent =
-      `Como jogar: perto do botão, aperte E ou toque em AÇÃO para liberar o raio. Some até ${LEVELS[0].numberLine.keyUnlockCharge}, pegue a chave e evite o robô.`;
-    return;
-  }
-
   const level = getCurrentLevel();
   const game = state.game;
   const targetCharge = level.numberLine.keyUnlockCharge;
@@ -168,7 +184,7 @@ function updateHud() {
   `;
   hintEl.textContent = state.screen === "WON"
     ? "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : `Setas/toque: andar • Perto do botão, aperte E ou toque em AÇÃO • O robô tira ${robotPenalty} • Esc: menu • M: som`;
+    : `Setas: andar • Botão vermelho: E/AÇÃO • Robô tira ${robotPenalty} • Esc: menu`;
 }
 
 function isNear(position, target) {
@@ -199,18 +215,6 @@ function handleClicks(now) {
   const click = input.consumeClick();
   if (!click) return;
 
-  if (state.screen === "TITLE") {
-    const hit = renderer.getHitAt(click.x, click.y);
-    if (!hit) return;
-    if (hit.id === "select_char") {
-      state.selectedCharIndex = hit.index;
-      assets.playSound("select");
-    } else if (hit.id === "start_game") {
-      startLevel(0, now);
-    }
-    return;
-  }
-
   if (state.screen !== "PLAYING") return;
   const hit = renderer.getHitAt(click.x, click.y);
   if (!hit || hit.id !== "cell_button") return;
@@ -218,15 +222,55 @@ function handleClicks(now) {
   if (cell) activateCellButton(cell, now);
 }
 
-function updateTitle(now) {
-  if (input.wasPressed("ArrowLeft") || input.wasPressed("KeyA")) {
-    state.selectedCharIndex = (state.selectedCharIndex - 1 + CHARACTERS.length) % CHARACTERS.length;
-    assets.playSound("select");
+document.addEventListener("click", (event) => {
+  const actionButton = event.target.closest("[data-action]");
+  if (!actionButton) return;
+
+  const now = performance.now();
+  switch (actionButton.dataset.action) {
+    case "begin":
+      showScreen("INSTRUCTIONS");
+      assets.playSound("select");
+      break;
+    case "show-characters":
+      showScreen("CHARACTER_SELECT");
+      updateCharacterPreview();
+      assets.playSound("select");
+      break;
+    case "previous-character":
+      changeCharacter(-1);
+      break;
+    case "next-character":
+      changeCharacter(1);
+      break;
+    case "confirm-character":
+      startLevel(0, now);
+      break;
   }
-  if (input.wasPressed("ArrowRight") || input.wasPressed("KeyD")) {
-    state.selectedCharIndex = (state.selectedCharIndex + 1) % CHARACTERS.length;
-    assets.playSound("select");
+});
+
+function updateFlow(now) {
+  if (state.screen === "START") {
+    if (input.wasPressed("Enter") || input.wasPressed("Space")) showScreen("INSTRUCTIONS");
+    return;
   }
+
+  if (state.screen === "INSTRUCTIONS") {
+    if (input.wasPressed("Escape")) showScreen("START");
+    else if (input.wasPressed("Enter") || input.wasPressed("Space")) {
+      showScreen("CHARACTER_SELECT");
+      updateCharacterPreview();
+    }
+    return;
+  }
+
+  if (state.screen !== "CHARACTER_SELECT") return;
+  if (input.wasPressed("Escape")) {
+    showScreen("INSTRUCTIONS");
+    return;
+  }
+  if (input.wasPressed("ArrowLeft") || input.wasPressed("KeyA")) changeCharacter(-1);
+  if (input.wasPressed("ArrowRight") || input.wasPressed("KeyD")) changeCharacter(1);
   if (input.wasPressed("Enter") || input.wasPressed("Space")) startLevel(0, now);
 }
 
@@ -312,7 +356,7 @@ function updatePlaying(now) {
       game.move = null;
       if (state.pendingVictory) {
         state.pendingVictory = false;
-        state.screen = "WON";
+        showScreen("WON");
       }
     }
     return;
@@ -368,12 +412,15 @@ function loop(now) {
   if (input.wasPressed("KeyM")) assets.toggleMute();
   handleClicks(now);
 
-  if (state.screen === "TITLE") {
-    updateTitle(now);
-    renderer.drawTitleScreen(CHARACTERS, state.selectedCharIndex, LEVELS[0]);
+  if (state.screen === "START" ||
+      state.screen === "INSTRUCTIONS" ||
+      state.screen === "CHARACTER_SELECT") {
+    updateFlow(now);
   } else {
     updatePlaying(now);
-    renderer.drawLevel(getCurrentLevel(), getSelectedCharacter(), state.game, state.screen, now);
+    if (state.game) {
+      renderer.drawLevel(getCurrentLevel(), getSelectedCharacter(), state.game, state.screen, now);
+    }
   }
 
   if (state.game) {
@@ -387,6 +434,9 @@ function loop(now) {
 }
 
 async function init() {
+  gameTitleEl.textContent = CONFIG.gameTitle;
+  startButtonEl.textContent = CONFIG.startButtonLabel;
+  missionTargetEl.textContent = LEVELS[0].numberLine.keyUnlockCharge;
   await Promise.all(CHARACTERS.map((char) => assets.loadImage(`char_${char.id}`, char.sprite)));
   await Promise.all([
     assets.loadImage("energy", CONFIG.assets.energy),
@@ -397,6 +447,8 @@ async function init() {
     assets.loadSound("select", CONFIG.audio.select);
     assets.loadSound("step", CONFIG.audio.step);
   }
+  updateCharacterPreview();
+  showScreen("START");
   updateHud();
   updateResponsiveLayout();
   requestAnimationFrame(loop);
