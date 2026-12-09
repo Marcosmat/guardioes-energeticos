@@ -47,6 +47,188 @@ export class Renderer {
     r(14, 8, 2, 4, "#526772");
   }
 
+  drawAgentPortrait(char) {
+    const ctx = this.ctx;
+    const scale = Math.min(this.canvas.width / 96, this.canvas.height / 128);
+    const offsetX = (this.canvas.width - 96 * scale) / 2;
+    const offsetY = (this.canvas.height - 128 * scale) / 2;
+    const r = (x, y, width, height, color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, width, height);
+    };
+    const outline = "#101923";
+    const suit = char.fallbackColor;
+    const accent = char.accentColor;
+    const hair = char.hairColor;
+    const hairLight = char.hairHighlight;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+
+    r(0, 0, 96, 128, "#0b151e");
+    r(3, 3, 90, 122, "#142630");
+    r(6, 6, 84, 116, "#1a303c");
+    r(0, 0, 18, 3, accent);
+    r(0, 0, 3, 18, accent);
+    r(78, 0, 18, 3, accent);
+    r(93, 0, 3, 18, accent);
+    r(0, 125, 18, 3, accent);
+    r(0, 110, 3, 18, accent);
+    r(78, 125, 18, 3, accent);
+    r(93, 110, 3, 18, accent);
+    r(15, 24, 4, 3, "#37566a");
+    r(77, 29, 4, 3, "#37566a");
+    r(79, 91, 4, 3, "#37566a");
+    r(18, 100, 4, 3, "#37566a");
+    r(24, 119, 48, 3, "#09121a");
+
+    r(12, 43, 25, 50, outline);
+    r(14, 45, 21, 46, "#788d96");
+    r(17, 49, 15, 36, "#102832");
+    r(19, 52, 11, 29, "#168fa2");
+    r(19, 52, 3, 25, "#d7ffff");
+    r(24, 54, 4, 4, "#5be5eb");
+    r(23, 61, 6, 5, "#ffe15c");
+    r(28, 66, 6, 5, "#ffe15c");
+    r(24, 71, 6, 5, "#ffe15c");
+    r(19, 76, 6, 4, "#ffe15c");
+    r(17, 85, 16, 3, "#c8d6db");
+    r(12, 54, 5, 14, "#344c58");
+    r(32, 52, 5, 15, "#344c58");
+    r(18, 46, 17, 3, "#e0edf0");
+    r(21, 42, 12, 4, "#617984");
+
+    r(35, 83, 20, 29, outline);
+    r(37, 85, 16, 24, "#263947");
+    r(40, 88, 10, 14, suit);
+    r(38, 101, 14, 5, "#667c86");
+    r(32, 108, 23, 11, outline);
+    r(35, 111, 17, 4, "#718792");
+    r(40, 108, 6, 3, accent);
+    r(55, 83, 20, 29, outline);
+    r(57, 85, 16, 24, "#263947");
+    r(60, 88, 10, 14, suit);
+    r(58, 101, 14, 5, "#667c86");
+    r(55, 108, 25, 11, outline);
+    r(59, 111, 18, 4, "#718792");
+    r(63, 108, 6, 3, accent);
+    r(41, 92, 11, 3, "#b8c9ce");
+    r(60, 92, 11, 3, "#b8c9ce");
+    r(46, 95, 4, 4, "#172630");
+    r(65, 95, 4, 4, "#172630");
+    r(38, 104, 13, 2, "#f5d166");
+    r(61, 104, 13, 2, "#f5d166");
+
+    r(29, 53, 48, 38, outline);
+    r(32, 56, 42, 31, suit);
+    r(34, 57, 38, 4, accent);
+    r(38, 63, 31, 19, "#263b49");
+    r(41, 65, 24, 13, "#344d5a");
+    r(43, 67, 8, 8, "#142630");
+    r(45, 69, 4, 4, accent);
+    r(55, 66, 7, 4, "#aabcc5");
+    r(56, 67, 5, 2, "#f3fbfc");
+    r(38, 81, 31, 4, "#82969e");
+    r(46, 81, 16, 8, outline);
+    r(49, 83, 10, 4, "#f5bd4b");
+    r(52, 84, 5, 2, "#fff2a1");
+    r(33, 64, 5, 13, "#d4e0e3");
+    r(68, 64, 5, 13, "#d4e0e3");
+    r(34, 68, 3, 6, accent);
+    r(69, 68, 3, 6, accent);
+    r(29, 56, 8, 7, "#d4e0e3");
+    r(69, 56, 8, 7, "#d4e0e3");
+    r(31, 58, 5, 4, accent);
+    r(70, 58, 5, 4, accent);
+
+    r(23, 57, 15, 26, outline);
+    r(25, 59, 11, 20, suit);
+    r(27, 62, 6, 12, accent);
+    r(22, 77, 14, 9, outline);
+    r(24, 79, 10, 5, "#d4e0e3");
+    r(21, 84, 13, 5, "#f0bf9d");
+    r(70, 57, 15, 26, outline);
+    r(72, 59, 11, 20, suit);
+    r(74, 62, 6, 12, accent);
+    r(71, 77, 14, 9, outline);
+    r(73, 79, 10, 5, "#d4e0e3");
+    r(73, 84, 13, 5, "#f0bf9d");
+    r(26, 60, 8, 3, "#dff9f8");
+    r(73, 60, 8, 3, "#dff9f8");
+
+    r(28, 13, 42, 43, outline);
+    r(34, 9, 32, 7, outline);
+    r(37, 11, 26, 3, "#edf6f5");
+    r(32, 17, 34, 8, "#80959e");
+    r(29, 23, 40, 19, "#374d5a");
+    r(33, 25, 32, 13, "#0d4351");
+    r(35, 26, 27, 4, "#dcffff");
+    r(37, 31, 23, 5, "#73dce3");
+    r(32, 28, 4, 9, "#c8e3e7");
+    r(65, 28, 4, 9, "#a9c2ca");
+    r(31, 39, 37, 7, "#a9bbc3");
+    r(34, 43, 31, 13, "#f0bf9d");
+    r(37, 45, 25, 8, "#d89472");
+    r(40, 46, 5, 4, outline);
+    r(56, 46, 5, 4, outline);
+    r(41, 47, 2, 2, "#ffffff");
+    r(57, 47, 2, 2, "#ffffff");
+    r(37, 50, 4, 2, "#f5a78f");
+    r(61, 50, 4, 2, "#f5a78f");
+    r(46, 51, 9, 2, "#ba6359");
+    r(45, 53, 11, 2, "#9f4b4d");
+    r(31, 42, 5, 9, "#d6e5e8");
+    r(64, 42, 5, 9, "#d6e5e8");
+    r(32, 45, 3, 5, accent);
+    r(65, 45, 3, 5, accent);
+    r(36, 42, 10, 4, hair);
+    r(44, 41, 14, 4, hair);
+    r(57, 42, 9, 4, hair);
+    r(40, 40, 10, 3, hairLight);
+
+    if (char.hairStyle === "twinTails") {
+      r(25, 39, 7, 16, hair);
+      r(67, 39, 7, 16, hair);
+      r(26, 48, 5, 5, hairLight);
+      r(68, 48, 5, 5, hairLight);
+      r(37, 40, 7, 3, hairLight);
+      r(58, 40, 7, 3, hairLight);
+      r(27, 37, 5, 4, "#ffbf5b");
+      r(67, 37, 5, 4, "#ffbf5b");
+    } else if (char.hairStyle === "ponytail") {
+      r(67, 34, 8, 8, hair);
+      r(73, 40, 7, 16, hair);
+      r(75, 47, 3, 6, hairLight);
+      r(37, 40, 9, 3, hairLight);
+    } else if (char.hairStyle === "spiky") {
+      r(37, 7, 7, 9, hair);
+      r(45, 3, 7, 13, hair);
+      r(53, 7, 7, 9, hair);
+      r(61, 5, 6, 11, hair);
+      r(62, 8, 4, 4, hairLight);
+    } else {
+      r(32, 40, 10, 5, hairLight);
+      r(41, 41, 13, 4, hair);
+      r(54, 42, 10, 4, hair);
+      r(63, 43, 5, 7, hair);
+    }
+
+    r(26, 48, 8, 8, "#879da5");
+    r(64, 48, 8, 8, "#667d88");
+    r(28, 50, 4, 4, accent);
+    r(66, 50, 4, 4, accent);
+    r(39, 57, 10, 3, "#f5d166");
+    r(41, 57, 6, 2, "#fff1a1");
+    r(32, 61, 4, 10, "#f5d166");
+    r(69, 61, 4, 10, "#f5d166");
+    r(34, 65, 2, 4, "#fff1a1");
+    r(69, 65, 2, 4, "#fff1a1");
+    ctx.restore();
+    ctx.restore();
+  }
+
   drawPixelCharacter(ctx, char, facing, stepPhase) {
     const width = 40;
     const height = 48;

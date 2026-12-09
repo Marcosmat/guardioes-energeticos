@@ -107,6 +107,26 @@ body {
   line-height: 1.5;
 }
 
+.story-page {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(12px, 2.5vh, 20px);
+}
+
+.story-image {
+  display: block;
+  width: min(100%, 468px);
+  max-height: min(34vh, 300px);
+  border: 3px solid var(--panel-border);
+  object-fit: contain;
+}
+
+.story-next {
+  align-self: flex-end;
+}
+
 .mission-steps {
   display: grid;
   width: 100%;
@@ -167,7 +187,7 @@ body {
 .character-preview-frame {
   width: clamp(128px, 42vw, 192px);
   flex: 0 0 clamp(128px, 42vw, 192px);
-  aspect-ratio: 1;
+  aspect-ratio: 3 / 4;
   border: 3px solid var(--panel-border);
   background: #0c141c;
   box-shadow: inset 0 0 0 4px var(--panel-bg), 0 5px #0a1219;
@@ -176,6 +196,7 @@ body {
 .character-preview-frame canvas {
   width: 100%;
   height: 100%;
+  image-rendering: pixelated;
 }
 
 .carousel-arrow {
@@ -388,7 +409,6 @@ body {
     padding: 5px;
   }
 
-  .game-screen .hud > span:first-child,
   .game-screen .hud > span:last-child {
     display: none;
   }

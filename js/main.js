@@ -23,6 +23,8 @@ const startButtonEl = document.getElementById("startButton");
 const missionTargetEl = document.getElementById("missionTarget");
 const startScreenEl = document.getElementById("startScreen");
 const instructionsScreenEl = document.getElementById("instructionsScreen");
+const storyOpeningEl = document.getElementById("storyOpening");
+const storyMissionEl = document.getElementById("storyMission");
 const characterScreenEl = document.getElementById("characterScreen");
 const gameScreenEl = document.getElementById("gameScreen");
 const characterPreviewCanvas = document.getElementById("characterPreview");
@@ -31,6 +33,7 @@ const characterRoleEl = document.getElementById("characterRole");
 const appEl = document.querySelector(".app");
 const gameScreenStyleTarget = document.querySelector(".game-screen");
 const canvasWrapperEl = document.querySelector(".canvas-wrapper");
+const touchControlsEl = document.querySelector(".touch-controls");
 
 const assets = new AssetsLoader();
 const input = new InputHandler(canvas);
@@ -41,6 +44,7 @@ const state = {
   screen: "START",
   selectedCharIndex: 0,
   currentLevelIndex: 0,
+  storyPart: 0,
   game: null,
   pendingVictory: false
 };
@@ -55,13 +59,19 @@ function showScreen(screen) {
   scheduleResponsiveLayout();
 }
 
+function showStoryPart(part) {
+  state.storyPart = part;
+  storyOpeningEl.hidden = part !== 0;
+  storyMissionEl.hidden = part !== 1;
+}
+
 function updateCharacterPreview() {
   const character = getSelectedCharacter();
   characterNameEl.textContent = character.name;
   characterRoleEl.textContent = character.role;
   characterPreviewCanvas.setAttribute("aria-label", `Prévia de ${character.name}`);
   characterPreviewRenderer.clear();
-  characterPreviewRenderer.drawCharacterSprite(character, 0, 0, 192);
+  characterPreviewRenderer.drawAgentPortrait(character);
 }
 
 function changeCharacter(direction) {
@@ -101,13 +111,15 @@ function updateResponsiveLayout() {
   const appPadding = parseFloat(appStyle.paddingTop) + parseFloat(appStyle.paddingBottom);
   const bodyPadding = parseFloat(bodyStyle.paddingTop) + parseFloat(bodyStyle.paddingBottom);
   const gameGap = parseFloat(gameScreenStyle.rowGap) || 0;
+  const touchControlsHeight = touchControlsEl.getBoundingClientRect().height;
   const reservedHeight = hudEl.getBoundingClientRect().height +
+    touchControlsHeight +
     hintEl.getBoundingClientRect().height +
     appPadding +
     bodyPadding +
-    gameGap * 2 +
+    gameGap * (touchControlsHeight > 0 ? 3 : 2) +
     16;
-  const availableHeight = Math.max(160, viewportHeight - reservedHeight);
+  const availableHeight = Math.max(1, viewportHeight - reservedHeight);
   const aspectRatio = canvas.width / canvas.height;
   const fittedWidth = Math.min(640, wrapperWidth, availableHeight * aspectRatio);
   const widthStyle = `${Math.max(1, Math.floor(fittedWidth))}px`;
@@ -128,7 +140,7 @@ window.addEventListener("resize", scheduleResponsiveLayout);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResponsiveLayout);
 if ("ResizeObserver" in window) {
   const layoutObserver = new ResizeObserver(scheduleResponsiveLayout);
-  [appEl, hudEl, gameScreenEl, canvasWrapperEl, hintEl].forEach((element) => {
+  [appEl, hudEl, gameScreenEl, canvasWrapperEl, touchControlsEl, hintEl].forEach((element) => {
     layoutObserver.observe(element);
   });
 }
@@ -176,15 +188,15 @@ function updateHud() {
       : `META: ${targetCharge}`;
   const keyClass = game.hasKey ? "collected" : game.keySpawned ? "available" : "locked";
   hudEl.innerHTML = `
-    <span><strong>${level.name}</strong></span>
-    <span class="charge-display">ENERGIA ATUAL: <strong>${game.charge}</strong></span>
+    <span class="charge-display">${level.name}</span>
     <span class="key-status ${keyClass}">${keyStatus}</span>
     <span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>
-    <span>Agente: <strong>${char.name}</strong> • ${muteLabel}</span>
+    <span>Agente: <strong>${char.name}</strong></span>
+    <span>FORME <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PONTOS PARA AVANÇAR</span> 
   `;
   hintEl.textContent = state.screen === "WON"
     ? "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : `Setas: andar • Botão vermelho: E/AÇÃO • Robô tira ${robotPenalty} • Alcance exatamente ${targetCharge} pontos para liberar a chave • Esc: menu`;
+    : `Mova-se com as setas • Libere energia pressionando letra "E" ou clicando em "AÇÂO" sobre botão vermelho •Esc: menu`;
 }
 
 function isNear(position, target) {
@@ -229,7 +241,12 @@ document.addEventListener("click", (event) => {
   const now = performance.now();
   switch (actionButton.dataset.action) {
     case "begin":
+      showStoryPart(0);
       showScreen("INSTRUCTIONS");
+      assets.playSound("select");
+      break;
+    case "next-story":
+      showStoryPart(1);
       assets.playSound("select");
       break;
     case "show-characters":
@@ -258,8 +275,12 @@ function updateFlow(now) {
   if (state.screen === "INSTRUCTIONS") {
     if (input.wasPressed("Escape")) showScreen("START");
     else if (input.wasPressed("Enter") || input.wasPressed("Space")) {
-      showScreen("CHARACTER_SELECT");
-      updateCharacterPreview();
+      if (state.storyPart === 0) {
+        showStoryPart(1);
+      } else {
+        showScreen("CHARACTER_SELECT");
+        updateCharacterPreview();
+      }
     }
     return;
   }
@@ -436,7 +457,9 @@ function loop(now) {
 async function init() {
   gameTitleEl.textContent = CONFIG.gameTitle;
   startButtonEl.textContent = CONFIG.startButtonLabel;
-  missionTargetEl.textContent = LEVELS[0].numberLine.keyUnlockCharge;
+  if (missionTargetEl) {
+    missionTargetEl.textContent = LEVELS[0].numberLine.keyUnlockCharge;
+  }
   await Promise.all(CHARACTERS.map((char) => assets.loadImage(`char_${char.id}`, char.sprite)));
   await Promise.all([
     assets.loadImage("energy", CONFIG.assets.energy),

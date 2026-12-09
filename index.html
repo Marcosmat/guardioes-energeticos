@@ -15,25 +15,36 @@
     </section>
 
     <section class="flow-screen instructions-screen" id="instructionsScreen" hidden>
-      <h1>Tarefa: restaurar a Estação de Energia</h1>
-      <p class="mission-intro">Os robôs alimentam a estação 1 com pequenas porções de energia do cristal. Colete energia suficiente até formar exatamente 10 pontos no medidor para liberar a chave e avançar.</p>
-      <ol class="mission-steps">
-        <li>Colete cristais de energia.</li>
-        <li>Os robôs roubam energia da sua bateria.</li>
-        <li>Alcance exatamente <strong><span id="missionTarget"></span> pontos de energia</strong> para liberar a chave.</li>
-        <li>Pegue a chave e encontre a saída.</li>
-      </ol>
-      <p class="mission-tip">Use as setinhas da tela ou do teclado para andar. Se passar da meta, volte pela reta numérica!</p>
-      <button class="primary-button" type="button" data-action="show-characters">OK</button>
+      <h1>Missão</h1>
+      <article class="story-page" id="storyOpening">
+        <img
+          class="story-image"
+          src="assets/story/cristal-gemini.png"
+          alt="Robôs cercam o Cristal Gemini, que brilha no alto de uma estação de energia."
+        />
+        <p class="mission-intro">No futuro, robôs controlados por IA tomaram a principal fonte de energia da Terra, o <b>Cristal Gemini</b>, deixando cidades e pessoas sem eletricidade.</p>
+        <button class="carousel-arrow story-next" type="button" data-action="next-story" aria-label="Avançar para a próxima parte do enredo">➜</button>
+      </article>
+      <article class="story-page" id="storyMission" hidden>
+        <p class="mission-intro">Sua missão é recuperar o Cristal, superando cada um dos 5 setores energéticos.</p>
+        <ol class="mission-steps">
+          <li>Colete <b>porções de energia</b> em sua bateria.</li>
+          <li><b>Desbloqueie a chave</b> que abre cada saída.</li>
+          <li>Alcance exatamente a quantidade de pontos em cada fase para <b>liberar a chave de acesso</b>.</li>
+          <li>Robôs vigilantes <b>sugam energia</b> da sua bateria.</li>
+        </ol>
+        <p class="mission-tip">USE AS SETAS DO TECLADO OU DA TELA PARA SE LOCOMOVER.</p>
+        <button class="primary-button" type="button" data-action="show-characters">OK</button>
+      </article>
     </section>
 
     <section class="flow-screen character-screen" id="characterScreen" hidden>
-      <h1>Escolha seu Guardião</h1>
+      <h1>Escolha seu Agente</h1>
       <p class="screen-subtitle">Selecione o(a) agente da Missão Gemini</p>
       <div class="character-carousel">
         <button class="carousel-arrow" type="button" data-action="previous-character" aria-label="Personagem anterior">◀</button>
         <div class="character-preview-frame">
-          <canvas id="characterPreview" width="192" height="192" aria-label="Prévia do personagem"></canvas>
+          <canvas id="characterPreview" width="192" height="256" aria-label="Prévia do personagem"></canvas>
         </div>
         <button class="carousel-arrow" type="button" data-action="next-character" aria-label="Próximo personagem">▶</button>
       </div>
