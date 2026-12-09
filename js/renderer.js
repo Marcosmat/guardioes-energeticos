@@ -49,6 +49,24 @@ export class Renderer {
 
   drawAgentPortrait(char) {
     const ctx = this.ctx;
+    const portrait = this.assets.images.get(`portrait_${char.id}`);
+    if (portrait) {
+      const scale = Math.min(this.canvas.width / portrait.width, this.canvas.height / portrait.height);
+      const width = Math.round(portrait.width * scale);
+      const height = Math.round(portrait.height * scale);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        portrait,
+        Math.round((this.canvas.width - width) / 2),
+        Math.round((this.canvas.height - height) / 2),
+        width,
+        height
+      );
+      ctx.restore();
+      return;
+    }
+
     const scale = Math.min(this.canvas.width / 96, this.canvas.height / 128);
     const offsetX = (this.canvas.width - 96 * scale) / 2;
     const offsetY = (this.canvas.height - 128 * scale) / 2;

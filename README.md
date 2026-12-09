@@ -11,6 +11,7 @@ Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abr
 - `js/input.js`: teclado, mouse e controles por toque.
 - `js/main.js`: ciclo do jogo, fluxo de telas e conexão entre estado, entrada e renderização.
 - `js/characters.js` e `js/assetsLoader.js`: personagens e carregamento de recursos com fallbacks.
+- `assets/portraits/`: retratos pixel art exibidos apenas na seleção de agentes; os sprites de jogo continuam separados.
 
 Em telas estreitas ou com ponteiro de toque, a câmera acompanha o personagem e o minimapa mantém a orientação geral. O tamanho do canvas é recalculado ao redimensionar ou girar a tela, preserva a proporção e reserva espaço para HUD e instruções. O zoom da câmera e o tamanho do minimapa são ajustáveis em `js/config.js`.
 

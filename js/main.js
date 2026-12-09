@@ -460,7 +460,10 @@ async function init() {
   if (missionTargetEl) {
     missionTargetEl.textContent = LEVELS[0].numberLine.keyUnlockCharge;
   }
-  await Promise.all(CHARACTERS.map((char) => assets.loadImage(`char_${char.id}`, char.sprite)));
+  await Promise.all([
+    ...CHARACTERS.map((char) => assets.loadImage(`char_${char.id}`, char.sprite)),
+    ...CHARACTERS.map((char) => assets.loadImage(`portrait_${char.id}`, char.portrait))
+  ]);
   await Promise.all([
     assets.loadImage("energy", CONFIG.assets.energy),
     assets.loadImage("robot", CONFIG.assets.robot),
