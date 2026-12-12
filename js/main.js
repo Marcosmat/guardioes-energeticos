@@ -176,7 +176,31 @@ function scheduleResponsiveLayout() {
   });
 }
 
+function requestMobileFullscreen() {
+  if (!window.matchMedia("(pointer: coarse)").matches) return;
+
+  const root = document.documentElement;
+  if (typeof root.requestFullscreen !== "function") {
+    console.info("Tela cheia indisponível neste navegador; o jogo continuará no modo normal.");
+    return;
+  }
+
+  root.requestFullscreen()
+    .then(() => {
+      const orientation = window.screen.orientation;
+      if (!orientation || typeof orientation.lock !== "function") return;
+      orientation.lock("landscape").catch((error) => {
+        console.warn("Não foi possível bloquear a orientação horizontal.", error);
+      });
+    })
+    .catch((error) => {
+      console.warn("Não foi possível ativar a tela cheia; o jogo continuará no modo normal.", error);
+    });
+}
+
 window.addEventListener("resize", scheduleResponsiveLayout);
+window.addEventListener("orientationchange", scheduleResponsiveLayout);
+document.addEventListener("fullscreenchange", scheduleResponsiveLayout);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResponsiveLayout);
 if ("ResizeObserver" in window) {
   const layoutObserver = new ResizeObserver(scheduleResponsiveLayout);
@@ -325,6 +349,7 @@ document.addEventListener("click", (event) => {
       changeCharacter(1);
       break;
     case "confirm-character":
+      requestMobileFullscreen();
       startLevel(0, now);
       break;
     case "next-level":

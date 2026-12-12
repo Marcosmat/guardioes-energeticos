@@ -633,6 +633,30 @@ export class Renderer {
     ctx.strokeRect(x, y, tile, tile);
   }
 
+  drawActiveCellHalo(item, now, color) {
+    if (!item.active) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (item.col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + item.row * tile + tile * 0.62;
+    const blinkOn = Math.floor(now / 350) % 2 === 0;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY, tile * 0.5, tile * 0.56, 0, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = blinkOn ? 0.16 : 0.04;
+    ctx.fill();
+    ctx.globalAlpha = blinkOn ? 0.95 : 0.24;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = blinkOn ? 16 : 4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawEnergy(item, now) {
     if (item.value < 0) {
       this.drawColdCapsule(item, now);
@@ -662,6 +686,7 @@ export class Renderer {
       "0111000000"
     ];
     ctx.save();
+    this.drawActiveCellHalo(item, now, "#fff0a6");
     ctx.globalAlpha = 0.62 + pulse * 0.38;
     if (img) {
       ctx.drawImage(img, x + tile * 0.18, y + tile * 0.28, tile * 0.64, tile * 0.68);
@@ -725,6 +750,7 @@ export class Renderer {
     const centerX = x + tile / 2;
     const pulse = 0.5 + 0.5 * Math.sin(now / 260);
     ctx.save();
+    this.drawActiveCellHalo(item, now, "#8ff2ff");
     const auraRadius = 13 + pulse * 4;
     const aura = ctx.createRadialGradient(centerX, y + 33, 3, centerX, y + 33, auraRadius);
     aura.addColorStop(0, "rgba(137, 240, 255, 0.4)");
@@ -1170,11 +1196,18 @@ export class Renderer {
       const needsLightText = level.goal.type === "freeze-guardian" &&
         (value <= -7 || value >= 7);
       ctx.fillStyle = needsLightText ? "#ffffff" : "#101922";
-      const baseFontSize = Math.max(10, Math.floor((cellWidth - 6) / 1.8));
-      const fontSize = Math.min(mobile ? 20 : 16, current ? baseFontSize + 2 : baseFontSize);
+      const baseFontSize = Math.max(mobile ? 14 : 10, Math.floor((cellWidth - 6) / 1.8));
+      const fontSize = Math.min(mobile ? 20 : 16, current ? baseFontSize + 1 : baseFontSize);
+      const label = value > 0 ? `+${value}` : `${value}`;
       ctx.font = `bold ${fontSize}px 'Courier New', monospace`;
       ctx.textAlign = "center";
-      ctx.fillText(value > 0 ? `+${value}` : `${value}`, x + (cellWidth - 2) / 2, barY + 26);
+      if (mobile) {
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = needsLightText ? "#08151c" : "#f4ffff";
+        ctx.strokeText(label, x + (cellWidth - 2) / 2, barY + 26);
+        ctx.lineWidth = 1;
+      }
+      ctx.fillText(label, x + (cellWidth - 2) / 2, barY + 26);
     }
 
     const targetX = cellCenter(level.goal.targetCharge);
