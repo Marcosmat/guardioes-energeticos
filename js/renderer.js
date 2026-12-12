@@ -1534,7 +1534,7 @@ export class Renderer {
         CONFIG.mobileMinTileSizePx,
         Math.min(
           CONFIG.mobileLandscapeMaxTileSizePx,
-          this.canvas.clientWidth * CONFIG.mobileLandscapeTargetTileRatio
+          this.canvas.clientWidth * CONFIG.mobileLandscapeMapWidthRatio / level.cols
         )
       )
       : Math.max(
