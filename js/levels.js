@@ -26,9 +26,9 @@ export const LEVELS = [
       title: "Missão 1: Infiltração",
       summary: "SOME EXATAMENTE 10 PONTOS NA BARRA",
       steps: [
-        "Aperte o botão vermelho (letra \"E\" ou botão \"Ação\") para liberar uma energia;",
-        "Junte energias que resultam no valor de soma 10;",
-        "Uma chave será materializada ao alcançar o valor, pegue-a;",
+        "Aperte o botão vermelho (letra \"E\" ou botão \"Ação\") para liberar uma energia",
+        "Junte energias que resultam no valor de soma 10",
+        "Uma chave será materializada ao alcançar o valor. Pegue-a",
         "Saia da Camada 1"
       ]
     },
@@ -90,14 +90,12 @@ export const LEVELS = [
     numberLine: { min: -10, max: 10, reflectBelowMin: true },
     goal: { type: "freeze-guardian", targetCharge: -10, guardianId: "guardian" },
     mission: {
-      title: "Missão 2: Congelamento",
-      summary: "ENCONTRE UMA COMBINAÇÃO QUE LEVE A BARRA EXATAMENTE A -10",
+      title: "Missão 2: Tiro gelado",
+      summary: "Sua arma de laser frio funciona com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
-        "Acione os botões e combine cápsulas com valores negativos;",
-        "Cada cápsula recarrega 30 segundos após a captura;",
-        "Se passar de -10, a temperatura rebate na extremidade da barra;",
-        "Os robôs móveis aquecem ao encostar; o guardião emite um campo de calor;",
-        "Com -10 exatos, mantenha distância do guardião, mire nele e pressione E ou Ação."
+        "Combine cápsulas com valores negativos",
+        "Os robôs aumentam a temperatura da sua arma",
+        "Evite contato com os robôs ou com o campo de calor"
       ]
     },
     cells: [

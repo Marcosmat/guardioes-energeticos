@@ -1607,7 +1607,7 @@ export class Renderer {
       ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.fillText(
-        level.goal.type === "key" ? "ENERGIA DA SUA BATERIA:" : "TEMPERATURA DA CÂMARA:",
+        level.goal.type === "key" ? "ENERGIA DA SUA BATERIA:" : "TEMPERATURA DA SUA ARMA:",
         this.canvas.width / 2,
         13
       );
