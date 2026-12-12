@@ -62,6 +62,8 @@ export const CONFIG = {
     laserDurationMs: 260
   },
   crystalTeleportMs: 3200,
+  crystalConduitDischargeMs: 900,
+  energyWaveDurationMs: 560,
   audio: {
     enabled: true,
     select: "assets/audio/select.wav",

@@ -144,6 +144,16 @@ function setConsoleOpen(open) {
 function openCrystalConsole(now) {
   const level = getCurrentLevel();
   const game = state.game;
+  if (!game.crystalBalanceComplete) {
+    addMessage(
+      game.playerPos.col,
+      game.playerPos.row,
+      "BARREIRA ATIVA • EQUILIBRE OS ROBÔS",
+      "warn",
+      now
+    );
+    return;
+  }
   if (!level.bench || !isNear(game.playerPos, level.bench)) {
     addMessage(game.playerPos.col, game.playerPos.row, "APROXIME-SE DA BANCADA", "warn", now);
     return;
@@ -395,14 +405,18 @@ function updateHud() {
   const crystalLevel = level.goal.type === "restore-crystal";
   if (crystalLevel) {
     const solvedCount = game.puzzle.currentIndex;
+    const centerIndex = getRobotDefinitions(level)
+      .findIndex((robot) => robot.balanceRole === "center");
     const keyStatus = game.puzzle.complete
       ? "SEQUÊNCIA COMPLETA • CRISTAL PRONTO"
-      : `DÍGITOS LIBERADOS: ${solvedCount}/3`;
+      : game.crystalBalanceComplete
+        ? `PAINEL LIBERADO • EQUAÇÕES ${solvedCount}/3`
+        : `DESEQUILÍBRIO CENTRAL: ${game.robots[centerIndex].energy}`;
     hudContentEl.innerHTML = `
       <span class="charge-display">${level.name}</span>
-      <span class="key-status ${game.puzzle.complete ? "crystal-ready" : "laser-charging"}">${keyStatus}</span>
+      <span class="key-status ${game.crystalBalanceComplete ? "crystal-ready" : "laser-charging"}">${keyStatus}</span>
       <span>Agente: <strong>${char.name}</strong></span>
-      <span>DESVIE DOS LASERS • SINCRONIZE O CRISTAL GEMINI</span>
+      <span>ONDA E/AÇÃO: +1 • IGUALE AS ENERGIAS DAS EXTREMIDADES</span>
     `;
     missionHelpButtonEl.hidden = !level.mission;
     missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
@@ -410,7 +424,9 @@ function updateHud() {
       ? state.screen === "WON"
         ? "Cristal Gemini recuperado • Esc: menu • R: reiniciar"
         : "Cristal liberado • Teletransporte em andamento"
-      : "Aproxime-se da bancada • E/Ação: interagir • Desvie dos feixes dos robôs • Esc: menu";
+      : game.crystalBalanceComplete
+        ? "Aproxime-se do painel piscante • E/Ação: interagir • Resolva as equações • Esc: menu"
+        : "Aponte para uma extremidade e use E/Ação para emitir uma onda +1 • Esc: menu";
     return;
   }
 
@@ -583,7 +599,12 @@ function updateFlow(now) {
 
 function activateNearbyCell(now) {
   const cell = state.game.cells
-    .filter((item) => item.ready && !item.active && isNear(state.game.playerPos, item.button))
+    .filter((item) =>
+      item.ready &&
+      !item.active &&
+      !(state.game.playerPos.col === item.col && state.game.playerPos.row === item.row) &&
+      isNear(state.game.playerPos, item.button)
+    )
     .sort((a, b) => {
       const distanceA = Math.abs(state.game.playerPos.col - a.button.col) +
         Math.abs(state.game.playerPos.row - a.button.row);
@@ -598,7 +619,7 @@ function checkRobotCollisions(level, now) {
   const game = state.game;
   getRobotDefinitions(level).forEach((robot, index) => {
     const robotState = game.robots[index];
-    if (robot.kind === "laser-guard") return;
+    if (robot.kind === "laser-guard" || robot.balanceRole) return;
     if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index)) return;
 
     const robotPosition = getRobotPosition(game, level, index);
@@ -624,7 +645,7 @@ function fireGuardLasers(level, now) {
   };
   const game = state.game;
   getRobotDefinitions(level).forEach((robot, index) => {
-    if (robot.kind !== "laser-guard") return;
+    if (robot.kind !== "laser-guard" || robot.firesLasers === false) return;
     const robotState = game.robots[index];
     if (now < robotState.readyAt) return;
 
@@ -693,7 +714,9 @@ function fireLaser(level, now) {
     const guardianPosition = getRobotPosition(game, level, guardianIndex);
     if (guardianPosition.col === col && guardianPosition.row === row) {
       guardianHit = { col, row };
-      game.robots[guardianIndex].destroyedAt = now;
+      game.robots.forEach((robotState) => {
+        if (robotState.destroyedAt === null) robotState.destroyedAt = now;
+      });
       game.exitUnlocked = true;
     }
   }
@@ -707,6 +730,99 @@ function fireLaser(level, now) {
   game.chargeFeedback.text = "DISPARO: CARGA VOLTOU A 0";
   if (guardianHit) {
     addMessage(guardianHit.col, guardianHit.row, "CONGELADO!", "positive", now);
+  }
+  assets.playSound("select");
+}
+
+function fireEnergyWave(level, now) {
+  const game = state.game;
+  if (game.crystalBalanceComplete) return;
+
+  const directions = {
+    up: { col: 0, row: -1 },
+    down: { col: 0, row: 1 },
+    left: { col: -1, row: 0 },
+    right: { col: 1, row: 0 }
+  };
+  const direction = directions[game.facing];
+  const robots = getRobotDefinitions(level);
+  let endpoint = { ...game.playerPos };
+  let targetIndex = -1;
+
+  for (let distance = 1; distance <= Math.max(level.cols, level.rows); distance++) {
+    const col = game.playerPos.col + direction.col * distance;
+    const row = game.playerPos.row + direction.row * distance;
+    if (row < 0 || row >= level.rows || col < 0 || col >= level.cols) break;
+    if (level.map[row][col] === "#" ||
+        level.map[row][col] === "X" ||
+        level.map[row][col] === " ") break;
+    endpoint = { col, row };
+
+    targetIndex = robots.findIndex((robot, index) => {
+      const position = getRobotPosition(game, level, index);
+      return position.col === col && position.row === row;
+    });
+    if (targetIndex !== -1) break;
+  }
+
+  const target = targetIndex === -1 ? null : robots[targetIndex];
+  game.energyWave = {
+    from: { ...game.playerPos },
+    to: endpoint,
+    facing: game.facing,
+    targetRobotId: target ? target.id : null,
+    startedAt: now
+  };
+  if (!target) {
+    addMessage(game.playerPos.col, game.playerPos.row, "NENHUM ROBÔ NA DIREÇÃO", "warn", now);
+    assets.playSound("step");
+    return;
+  }
+
+  const targetPosition = getRobotPosition(game, level, targetIndex);
+  if (target.balanceRole === "center") {
+    addMessage(targetPosition.col, targetPosition.row, "A ONDA SÓ AFETA AS EXTREMIDADES", "warn", now);
+    assets.playSound("step");
+    return;
+  }
+  if (game.robots[targetIndex].energy >= 9) {
+    addMessage(
+      game.playerPos.col,
+      game.playerPos.row,
+      "LIMITE +9 • TENTE A OUTRA EXTREMIDADE",
+      "warn",
+      now
+    );
+    assets.playSound("step");
+    return;
+  }
+
+  const centerIndex = robots.findIndex((robot) => robot.balanceRole === "center");
+  const leftIndex = robots.findIndex((robot) => robot.balanceRole === "left");
+  const rightIndex = robots.findIndex((robot) => robot.balanceRole === "right");
+  const previousDifference = game.robots[centerIndex].energy;
+  game.robots[targetIndex].energy++;
+  game.robots[centerIndex].energy = Math.abs(
+    game.robots[leftIndex].energy - game.robots[rightIndex].energy
+  );
+  game.crystalBalanceComplete = game.robots[centerIndex].energy === 0;
+
+  if (game.crystalBalanceComplete) {
+    game.crystalBarrierOpenedAt = now;
+    game.exitUnlocked = true;
+    addMessage(game.playerPos.col, game.playerPos.row, "EQUILÍBRIO! BARREIRA ABERTA", "positive", now);
+    addMessage(
+      game.playerPos.col,
+      game.playerPos.row,
+      "PAINEL LIBERADO!",
+      "positive",
+      now
+    );
+  } else {
+    const feedback = game.robots[centerIndex].energy < previousDifference
+      ? `+1 → ${game.robots[targetIndex].energy} • DIFERENÇA ${game.robots[centerIndex].energy}`
+      : `+1 → ${game.robots[targetIndex].energy} • TENTE A OUTRA EXTREMIDADE`;
+    addMessage(game.playerPos.col, game.playerPos.row, feedback, "positive", now);
   }
   assets.playSound("select");
 }
@@ -804,7 +920,11 @@ function updatePlaying(now) {
     if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
       fireLaser(level, now);
     } else if (level.goal.type === "restore-crystal") {
-      openCrystalConsole(now);
+      if (level.bench && isNear(game.playerPos, level.bench)) {
+        openCrystalConsole(now);
+      } else {
+        fireEnergyWave(level, now);
+      }
     } else {
       activateNearbyCell(now);
     }
@@ -865,6 +985,15 @@ function updatePlaying(now) {
   if (level.map[nextRow][nextCol] === "#" ||
       level.map[nextRow][nextCol] === "X" ||
       level.map[nextRow][nextCol] === " ") return;
+
+  if (level.goal.type === "restore-crystal" &&
+      level.bench &&
+      nextCol === level.bench.col &&
+      nextRow === level.bench.row &&
+      !game.crystalBalanceComplete) {
+    addMessage(nextCol, nextRow, "BARREIRA ATIVA • EQUILIBRE OS ROBÔS", "warn", now);
+    return;
+  }
 
   if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
     const guardianIndex = getRobotDefinitions(level)

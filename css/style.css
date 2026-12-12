@@ -822,51 +822,85 @@ body.console-open {
   position: relative;
   min-height: clamp(140px, 34vh, 290px);
   overflow: hidden;
+  isolation: isolate;
   border: 2px solid #31667a;
   background:
-    radial-gradient(ellipse at 50% 28%, rgba(74, 226, 255, 0.28), transparent 25%),
-    linear-gradient(#101d2a 0 48%, #1a3442 49% 66%, #07121b 67%);
-  perspective: 320px;
+    radial-gradient(ellipse at 50% 56%, rgba(18, 174, 255, 0.22), transparent 34%),
+    radial-gradient(ellipse at 50% 100%, #102d45 0, transparent 63%),
+    linear-gradient(180deg, #081523 0 42%, #0c2032 68%, #06111d 100%);
+  perspective: 600px;
 }
 
-.crystal-horizon {
+.crystal-circuit-board {
   position: absolute;
-  right: 8%;
-  bottom: 23%;
-  left: 8%;
-  height: 2px;
-  background: #53cfe0;
-  box-shadow: 0 0 12px #63e9fa;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px rgba(27, 180, 255, 0.72));
 }
 
-.crystal-conduit {
-  position: absolute;
-  top: 54%;
-  width: 48%;
-  height: 4px;
-  background: linear-gradient(90deg, transparent, #54dff2, #efffff);
-  box-shadow: 0 0 12px #4ad7ee;
+.circuit-traces {
+  fill: none;
+  stroke: url("#circuitTrace");
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.conduit-left {
-  left: 1%;
-  transform: rotate(-24deg);
-  transform-origin: right center;
+.circuit-traces-dim {
+  stroke: #176f9f;
+  stroke-width: 2.5;
+  opacity: 0.62;
 }
 
-.conduit-right {
-  right: 1%;
-  transform: scaleX(-1) rotate(-24deg);
-  transform-origin: left center;
+.circuit-vias circle {
+  fill: #102b41;
+  stroke: #63eaff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px #14c9ff);
+}
+
+.circuit-pads rect {
+  fill: #1a4963;
+  stroke: #71edff;
+  stroke-width: 2;
+}
+
+.crystal-chip-side {
+  fill: #082039;
+  stroke: #1d8dc2;
+  stroke-width: 5;
+}
+
+.crystal-chip-top {
+  fill: url("#circuitChip");
+  stroke: #5ceaff;
+  stroke-width: 4;
+}
+
+.crystal-chip-core {
+  fill: #07192a;
+  stroke: #31cfff;
+  stroke-width: 3;
+}
+
+.crystal-chip-light {
+  fill: none;
+  stroke: #c7ffff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 5px #46e9ff);
 }
 
 .first-person-crystal {
   position: absolute;
-  z-index: 3;
-  top: 4%;
+  z-index: 4;
+  top: 1%;
   left: 50%;
-  width: clamp(54px, 9vw, 82px);
-  height: clamp(88px, 22vh, 166px);
+  width: auto;
+  height: 64%;
+  max-width: 25%;
   overflow: visible;
   filter: drop-shadow(0 0 10px rgba(98, 231, 255, 0.8))
     drop-shadow(0 0 25px rgba(90, 123, 255, 0.48));
@@ -885,70 +919,9 @@ body.console-open {
   animation: crystal-glint 2.4s ease-in-out infinite;
 }
 
-.crystal-wires {
-  position: absolute;
-  z-index: 5;
-  top: 59%;
-  right: 22%;
-  bottom: 16%;
-  left: 22%;
-  pointer-events: none;
-}
-
-.crystal-wires span {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  width: 4px;
-  height: 100%;
-  border: 1px solid #aaffff;
-  background: linear-gradient(180deg, #94fbff, #28b8dc 55%, #735bff);
-  box-shadow: 0 0 9px rgba(76, 222, 255, 0.9);
-  transform: translateX(-50%) skewX(-14deg);
-}
-
-.crystal-wires span:nth-child(1) { margin-left: -17px; height: 78%; }
-.crystal-wires span:nth-child(2) { margin-left: -6px; height: 100%; }
-.crystal-wires span:nth-child(3) { margin-left: 6px; height: 92%; transform: translateX(-50%) skewX(13deg); }
-.crystal-wires span:nth-child(4) { margin-left: 17px; height: 72%; transform: translateX(-50%) skewX(16deg); }
-
-.crystal-pedestal {
-  position: absolute;
-  z-index: 4;
-  bottom: 18%;
-  left: 50%;
-  width: clamp(96px, 20vw, 164px);
-  height: 23px;
-  transform: translateX(-50%);
-  border: 2px solid #a8fbff;
-  border-radius: 50% 50% 5px 5px / 70% 70% 5px 5px;
-  background: linear-gradient(180deg, #7befff 0 15%, #286b83 22%, #142e43 70%, #081722);
-  box-shadow: 0 0 13px rgba(82, 230, 245, 0.8), inset 0 2px 6px #d4ffff;
-}
-
-.crystal-pedestal::before {
-  position: absolute;
-  inset: 3px 12%;
-  border: 1px solid rgba(201, 255, 255, 0.85);
-  border-radius: 50%;
-  background: linear-gradient(90deg, rgba(102, 239, 255, 0.2), rgba(226, 255, 255, 0.8), rgba(78, 198, 246, 0.22));
-  content: "";
-}
-
-.crystal-pedestal::after {
-  position: absolute;
-  right: 15%;
-  bottom: 3px;
-  left: 15%;
-  height: 3px;
-  background: #b6ffff;
-  box-shadow: 0 0 9px #55e6f2;
-  content: "";
-}
-
 .console-table {
   position: absolute;
-  z-index: 4;
+  z-index: 5;
   right: -2%;
   bottom: -3%;
   left: -2%;
@@ -959,7 +932,8 @@ body.console-open {
   gap: 8%;
   padding-top: 7px;
   border-top: 4px solid #81eaf3;
-  background: linear-gradient(160deg, #365767, #12232f 55%, #09131c);
+  background:
+    linear-gradient(160deg, rgba(54, 87, 103, 0.92), rgba(18, 35, 47, 0.96) 55%, #09131c);
   clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
 }
 

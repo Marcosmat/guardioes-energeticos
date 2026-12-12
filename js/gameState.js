@@ -1,13 +1,55 @@
 import { CONFIG } from "./config.js";
 
 export function createGameState(level, now) {
-  const robots = getRobotDefinitions(level).map(() => ({
+  const robotDefinitions = getRobotDefinitions(level);
+  const robots = robotDefinitions.map(() => ({
     routeIndex: 0,
     nextMoveAt: now,
     move: null,
     readyAt: 0,
-    destroyedAt: null
+    destroyedAt: null,
+    energy: null
   }));
+  if (level.goal.type === "restore-crystal") {
+    const roleIndices = new Map(
+      robotDefinitions.map((robot, index) => [robot.balanceRole, index])
+    );
+    const leftIndex = roleIndices.get("left");
+    const centerIndex = roleIndices.get("center");
+    const rightIndex = roleIndices.get("right");
+    if (leftIndex === undefined || centerIndex === undefined || rightIndex === undefined) {
+      throw new Error("Crystal balance requires left, center, and right robot roles.");
+    }
+
+    const leftEnergy = Math.floor(Math.random() * 19) - 9;
+    const availableRightEnergies = Array.from({ length: 19 }, (_, index) => index - 9)
+      .filter((energy) => energy !== leftEnergy);
+    const rightEnergy = availableRightEnergies[
+      Math.floor(Math.random() * availableRightEnergies.length)
+    ];
+    robots[leftIndex].energy = leftEnergy;
+    robots[centerIndex].energy = Math.abs(leftEnergy - rightEnergy);
+    robots[rightIndex].energy = rightEnergy;
+  }
+
+  const cells = level.cells.map((cell) => ({
+    ...cell,
+    button: { ...cell.button },
+    active: false,
+    ready: true,
+    respawnAt: null
+  }));
+  if (level.goal.type === "key" || level.goal.type === "freeze-guardian") {
+    const values = cells.map((cell) => cell.value);
+    for (let index = values.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [values[index], values[swapIndex]] = [values[swapIndex], values[index]];
+    }
+    cells.forEach((cell, index) => {
+      cell.value = values[index];
+    });
+  }
+
   return {
     playerPos: { ...level.spawn },
     facing: level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal"
@@ -20,18 +62,15 @@ export function createGameState(level, now) {
     charge: level.initialCharge,
     chargeAnimation: null,
     chargeFeedback: null,
-    cells: level.cells.map((cell) => ({
-      ...cell,
-      button: { ...cell.button },
-      active: false,
-      ready: true,
-      respawnAt: null
-    })),
+    cells,
     keySpawned: false,
     hasKey: false,
     exitUnlocked: false,
     robots,
     laser: null,
+    energyWave: null,
+    crystalBalanceComplete: false,
+    crystalBarrierOpenedAt: null,
     guardLasers: [],
     playerStunnedUntil: 0,
     crystalReleasedAt: null,

@@ -68,7 +68,7 @@ export const LEVELS = [
   },
   {
     id: 2,
-    name: "Fase 2: Câmara Criogênica",
+    name: "Fase 2: Sala de resfriamento",
     groundType: "oval_cavern",
     cols: 13,
     rows: 10,
@@ -95,7 +95,8 @@ export const LEVELS = [
       steps: [
         "Combine cápsulas com valores negativos",
         "Os robôs aumentam a temperatura da sua arma",
-        "Evite contato com os robôs ou com o campo de calor"
+        "Evite contato com os robôs ou com o campo de calor",
+        "'E' / AÇÃO para atirar"
       ]
     },
     cells: [
@@ -163,10 +164,12 @@ export const LEVELS = [
     goal: { type: "restore-crystal" },
     mission: {
       title: "Missão 3: Resgate do Cristal",
-      summary: "RESOLVA AS TRÊS EQUAÇÕES E LIBERE O CRISTAL GEMINI",
+      summary: "EQUILIBRE OS ROBÔS PARA LIBERAR O PAINEL DO CRISTAL",
       steps: [
-        "Desvie dos robôs sentinelas e de seus feixes de laser;",
-        "Aproxime-se da bancada junto ao cristal e pressione E ou Ação;",
+        "Observe as energias dos robôs das extremidades; elas começam diferentes, e o robô central mostra a diferença;",
+        "Aponte para um robô da extremidade e pressione E ou Ação para emitir uma onda que aumenta sua energia em 1;",
+        "Aumente a energia da extremidade menor até igualar os valores. Quando o robô central chegar a 0, a barreira se abre;",
+        "Aproxime-se do painel piscante e pressione E ou Ação;",
         "Resolva as três equações usando o teclado numérico da bancada;",
         "Com todos os dígitos liberados, pressione E ou Ação para resgatar o cristal."
       ]
@@ -177,30 +180,30 @@ export const LEVELS = [
     robots: [
       {
         id: "sentinel-left",
+        balanceRole: "left",
         kind: "laser-guard",
         value: 0,
-        facing: "right",
-        laserRange: 8,
+        firesLasers: false,
         stationary: true,
         route: [{ col: 3, row: 5 }]
       },
       {
         id: "sentinel-right",
+        balanceRole: "right",
         kind: "laser-guard",
         value: 0,
-        facing: "left",
-        laserRange: 8,
+        firesLasers: false,
         stationary: true,
         route: [{ col: 9, row: 5 }]
       },
       {
         id: "sentinel-center",
+        balanceRole: "center",
         kind: "laser-guard",
         value: 0,
-        facing: "down",
-        laserRange: 8,
+        firesLasers: false,
         stationary: true,
-        route: [{ col: 6, row: 3 }]
+        route: [{ col: 6, row: 4 }]
       }
     ]
   }

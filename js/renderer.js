@@ -957,29 +957,51 @@ export class Renderer {
     }
   }
 
-  drawRobot(robot, position) {
+  drawRobot(robot, position, poweredDown = false) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const screenX = Math.round(CONFIG.levelMapOffsetX + position.col * tile);
     const screenY = Math.round(CONFIG.levelMapOffsetY + position.row * tile);
-    const scale = tile / 64;
     const img = this.assets.images.get("robot");
+    const isCentralRobot = robot.balanceRole === "center";
     const isThermalRobot = robot.kind === "heater" ||
       robot.kind === "guardian" ||
-      robot.kind === "laser-guard";
-    const armor = isThermalRobot ? "#a83246" : "#748b99";
-    const armorLight = isThermalRobot ? "#f06a7a" : "#a9bdc7";
-    const armorDark = isThermalRobot ? "#5d2635" : "#263f4c";
+      robot.kind === "laser-guard" ||
+      Boolean(robot.balanceRole);
+    const armor = poweredDown ? "#727a7e" : isCentralRobot ? "#79283e" : isThermalRobot ? "#a83246" : "#748b99";
+    const armorLight = poweredDown ? "#a8adaf" : isCentralRobot ? "#ff8392" : isThermalRobot ? "#f06a7a" : "#a9bdc7";
+    const armorDark = poweredDown ? "#454c4f" : isCentralRobot ? "#451b2b" : isThermalRobot ? "#5d2635" : "#263f4c";
+    const scale = tile / 64 * (isCentralRobot ? 1.24 : 1);
+    const robotSize = 64 * scale;
     ctx.save();
-    ctx.translate(screenX, screenY);
+    ctx.translate(screenX + (tile - robotSize) / 2, screenY + (tile - robotSize) / 2);
     ctx.scale(scale, scale);
     const x = 0;
     const y = 0;
+    if (isCentralRobot) {
+      ctx.fillStyle = poweredDown ? "#555d61" : "#481c2d";
+      ctx.beginPath();
+      ctx.moveTo(5, 18);
+      ctx.lineTo(13, 11);
+      ctx.lineTo(51, 11);
+      ctx.lineTo(59, 18);
+      ctx.lineTo(61, 34);
+      ctx.lineTo(51, 39);
+      ctx.lineTo(13, 39);
+      ctx.lineTo(3, 34);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = poweredDown ? "#a4abad" : "#ff768a";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     if (img) {
-      if (isThermalRobot) ctx.filter = "sepia(1) saturate(8) hue-rotate(300deg)";
+      if (poweredDown) ctx.filter = "grayscale(1) brightness(0.72)";
+      else if (isThermalRobot) ctx.filter = "sepia(1) saturate(8) hue-rotate(300deg)";
       ctx.drawImage(img, x + 8, y + 5, 48, 52);
       ctx.filter = "none";
     } else {
+      if (poweredDown) ctx.filter = "grayscale(1) brightness(0.72)";
       ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
       ctx.fillRect(x + 14, y + 58, 36, 3);
 
@@ -1040,8 +1062,21 @@ export class Renderer {
       ctx.fillStyle = "#344d5a";
       ctx.fillRect(x + 19, y + 56, 12, 4);
       ctx.fillRect(x + 33, y + 56, 12, 4);
+      ctx.filter = "none";
     }
-    if (robot.kind === "laser-guard") {
+    if (isCentralRobot) {
+      ctx.fillStyle = poweredDown ? "#737b7f" : "#962d46";
+      ctx.strokeStyle = poweredDown ? "#b3babc" : "#ff9ba7";
+      ctx.lineWidth = 2;
+      ctx.fillRect(3, 19, 13, 15);
+      ctx.strokeRect(3, 19, 13, 15);
+      ctx.fillRect(48, 19, 13, 15);
+      ctx.strokeRect(48, 19, 13, 15);
+      ctx.fillStyle = poweredDown ? "#c4c9ca" : "#ffd16b";
+      ctx.fillRect(7, 24, 4, 4);
+      ctx.fillRect(53, 24, 4, 4);
+    }
+    if (robot.kind === "laser-guard" && robot.firesLasers !== false) {
       const emitter = {
         up: [27, 4, 10, 5],
         down: [27, 55, 10, 5],
@@ -1054,20 +1089,81 @@ export class Renderer {
       ctx.fillRect(...emitter);
       ctx.shadowBlur = 0;
     }
-    ctx.fillStyle = isThermalRobot ? "#a91e37" : CONFIG.colors.robotBadge;
-    ctx.fillRect(17, 39, 30, 13);
-    ctx.strokeStyle = "#ffe4e7";
+    ctx.fillStyle = poweredDown
+      ? "#596367"
+      : isThermalRobot ? "#a91e37" : CONFIG.colors.robotBadge;
+    const badgeX = isCentralRobot ? 14 : 17;
+    const badgeWidth = isCentralRobot ? 36 : 30;
+    ctx.fillRect(badgeX, 39, badgeWidth, 13);
+    ctx.strokeStyle = poweredDown ? "#abb3b6" : "#ffe4e7";
     ctx.lineWidth = 2;
-    ctx.strokeRect(17, 39, 30, 13);
-    ctx.fillStyle = robot.kind === "laser-guard" ? "#ffffff" : CONFIG.colors.negative;
-    ctx.font = robot.kind === "laser-guard"
+    ctx.strokeRect(badgeX, 39, badgeWidth, 13);
+    ctx.fillStyle = poweredDown
+      ? "#d0d5d6"
+      : (robot.balanceRole || robot.kind === "laser-guard")
+        ? "#ffffff"
+        : CONFIG.colors.negative;
+    ctx.font = (robot.balanceRole || robot.kind === "laser-guard")
       ? "bold 8px 'Courier New', monospace"
       : "bold 12px 'Courier New', monospace";
     ctx.textAlign = "center";
     ctx.fillText(
-      robot.kind === "laser-guard" ? "LASER" : `${robot.value > 0 ? "+" : ""}${robot.value}`,
+      robot.balanceRole
+        ? (poweredDown ? "OFF" : isCentralRobot ? "CORE" : "ON")
+        : robot.kind === "laser-guard" ? "LASER" : `${robot.value > 0 ? "+" : ""}${robot.value}`,
       32,
       49
+    );
+    ctx.restore();
+  }
+
+  drawRobotEnergy(robot, position, robotState, game, now) {
+    if (robotState.energy === null) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (position.col + 0.5) * tile;
+    const topY = CONFIG.levelMapOffsetY + position.row * tile - 29;
+    const roleLabel = {
+      left: "ESQUERDA",
+      center: "CENTRO",
+      right: "DIREITA"
+    }[robot.balanceRole];
+    const isBalanced = robot.balanceRole === "center" && robotState.energy === 0;
+    const accent = game.crystalBalanceComplete
+      ? "#b3bec2"
+      : isBalanced
+        ? "#7dffc1"
+        : robot.balanceRole === "center"
+          ? "#ffd46b"
+          : robot.balanceRole === "left"
+            ? "#62edff"
+            : "#ffd166";
+    const pulseTarget = game.energyWave &&
+      game.energyWave.targetRobotId === robot.id &&
+      now - game.energyWave.startedAt < CONFIG.energyWaveDurationMs;
+
+    ctx.save();
+    ctx.fillStyle = "#07131c";
+    ctx.fillRect(centerX - 39, topY, 78, 27);
+    ctx.fillStyle = "#122a37";
+    ctx.fillRect(centerX - 36, topY + 2, 72, 23);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = pulseTarget ? 3 : 2;
+    ctx.shadowColor = accent;
+    ctx.shadowBlur = pulseTarget ? 12 : 4;
+    ctx.strokeRect(centerX - 38, topY + 1, 76, 25);
+    ctx.shadowBlur = 0;
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#d9faff";
+    ctx.font = "bold 8px 'Courier New', monospace";
+    ctx.fillText(roleLabel, centerX, topY + 10);
+    ctx.fillStyle = accent;
+    ctx.font = "900 14px 'Arial Black', Arial, sans-serif";
+    ctx.fillText(
+      `${robotState.energy > 0 ? "+" : ""}${robotState.energy}`,
+      centerX,
+      topY + 23
     );
     ctx.restore();
   }
@@ -1182,24 +1278,23 @@ export class Renderer {
     const ctx = this.ctx;
     const label = "DÍGITOS DO CRISTAL";
     const cellWidth = 58;
-    const cellHeight = 32;
     const gap = 8;
     const totalWidth = cellWidth * 3 + gap * 2;
     const startX = Math.floor((this.canvas.width - totalWidth) / 2);
     ctx.fillStyle = CONFIG.colors.accent;
     ctx.font = "bold 12px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(label, this.canvas.width / 2, 15);
+    ctx.fillText(label, this.canvas.width / 2, 14);
     game.puzzle.equations.forEach((equation, index) => {
       const x = startX + index * (cellWidth + gap);
       ctx.fillStyle = equation.solved ? "#165b48" : "#101c27";
-      ctx.fillRect(x, 28, cellWidth, cellHeight);
+      ctx.fillRect(x, 22, cellWidth, 30);
       ctx.strokeStyle = equation.solved ? "#8affc7" : "#527383";
       ctx.lineWidth = index === game.puzzle.currentIndex && !game.puzzle.complete ? 3 : 2;
-      ctx.strokeRect(x + 1, 29, cellWidth - 2, cellHeight - 2);
+      ctx.strokeRect(x + 1, 23, cellWidth - 2, 28);
       ctx.fillStyle = equation.solved ? "#ffffff" : "#829ba6";
-      ctx.font = "900 23px 'Arial Black', Arial, sans-serif";
-      ctx.fillText(equation.solved ? equation.answer : "•", x + cellWidth / 2, 53);
+      ctx.font = "900 22px 'Arial Black', Arial, sans-serif";
+      ctx.fillText(equation.solved ? equation.answer : "•", x + cellWidth / 2, 45);
     });
     ctx.lineWidth = 1;
     if (game.crystalReleasedAt !== null) {
@@ -1212,33 +1307,180 @@ export class Renderer {
     }
   }
 
-  drawCrystalConduits(level, now) {
-    if (!level.crystal) return;
+  drawCrystalBalanceBar(level, game) {
+    if (game.crystalReleasedAt !== null) return;
+    const robots = level.robots || [];
+    const leftIndex = robots.findIndex((robot) => robot.balanceRole === "left");
+    const rightIndex = robots.findIndex((robot) => robot.balanceRole === "right");
+    if (leftIndex < 0 || rightIndex < 0) return;
+
+    const ctx = this.ctx;
+    const width = this.canvas.width;
+    const min = -9;
+    const max = 9;
+    const valueCount = max - min + 1;
+    const cellWidth = Math.floor(Math.min(44, (width - 100) / valueCount));
+    const barX = Math.floor((width - cellWidth * valueCount) / 2);
+    const barY = 64;
+    const barHeight = 22;
+    const cellCenter = (value) => barX + (value - min) * cellWidth + cellWidth / 2;
+    const leftEnergy = game.robots[leftIndex].energy;
+    const rightEnergy = game.robots[rightIndex].energy;
+    const pointerX = (energy) => cellCenter(Math.max(min, Math.min(max, energy)));
+    const leftX = pointerX(leftEnergy);
+    const rightX = pointerX(rightEnergy);
+    const leftColor = "#62edff";
+    const rightColor = "#ffd166";
+
+    ctx.save();
+    ctx.fillStyle = "#0a1720";
+    ctx.fillRect(0, 53, width, 43);
+    ctx.fillStyle = "#a8c1ca";
+    ctx.font = "bold 8px 'Courier New', monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("TEMP", 8, 80);
+
+    for (let value = min; value <= max; value++) {
+      const index = value - min;
+      const x = barX + index * cellWidth;
+      const label = value > 0 ? `+${value}` : `${value}`;
+      const needsLightText = value <= -7 || value >= 7;
+      ctx.fillStyle = TEMPERATURE_COLORS[value + 10];
+      ctx.fillRect(x, barY, cellWidth - 2, barHeight);
+      if (value === 0) {
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, barY + 1, cellWidth - 4, barHeight - 2);
+      }
+      const maxFontSize = 19;
+      ctx.font = `900 ${maxFontSize}px 'Arial Black', Arial, sans-serif`;
+      const fontSize = Math.max(
+        9,
+        Math.floor(maxFontSize * Math.min(1, (cellWidth - 4) / ctx.measureText(label).width))
+      );
+      ctx.font = `900 ${fontSize}px 'Arial Black', Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = needsLightText ? "#08151c" : "#f4ffff";
+      ctx.strokeText(label, x + (cellWidth - 2) / 2, barY + 17);
+      ctx.fillStyle = needsLightText ? "#ffffff" : "#101922";
+      ctx.fillText(label, x + (cellWidth - 2) / 2, barY + 17);
+    }
+
+    const drawPointer = (x, y, color, pointsDown) => {
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 7;
+      ctx.beginPath();
+      if (pointsDown) {
+        ctx.moveTo(x, y + 8);
+        ctx.lineTo(x - 5, y);
+        ctx.lineTo(x + 5, y);
+      } else {
+        ctx.moveTo(x, y - 8);
+        ctx.lineTo(x - 5, y);
+        ctx.lineTo(x + 5, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    };
+    drawPointer(leftX, barY - 2, leftColor, true);
+    drawPointer(rightX, barY + barHeight + 8, rightColor, false);
+    ctx.restore();
+  }
+
+  drawCrystalConduits(level, robots, game, now) {
+    if (!level.crystal || game.crystalReleasedAt !== null) return;
+    const rolePosition = (role) => robots.find((entry) => entry.robot.balanceRole === role);
+    const center = rolePosition("center");
+    const left = rolePosition("left");
+    const right = rolePosition("right");
+    if (!center || !left || !right) return;
+
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
-    const centerX = CONFIG.levelMapOffsetX + (level.crystal.col + 0.5) * tile;
-    const topY = CONFIG.levelMapOffsetY + level.crystal.row * tile;
-    const branchY = CONFIG.levelMapOffsetY + tile * 4.2;
-    const pulse = 0.5 + 0.5 * Math.sin(now / 180);
-    const paths = [
-      [[centerX, topY + tile * 1.25], [centerX, branchY]],
-      [[centerX, branchY], [CONFIG.levelMapOffsetX + 3.5 * tile, CONFIG.levelMapOffsetY + 5.5 * tile]],
-      [[centerX, branchY], [CONFIG.levelMapOffsetX + 9.5 * tile, CONFIG.levelMapOffsetY + 5.5 * tile]]
-    ];
+    const pointFor = (position) => ({
+      x: CONFIG.levelMapOffsetX + (position.col + 0.5) * tile,
+      y: CONFIG.levelMapOffsetY + (position.row + 0.5) * tile
+    });
+    const centerPoint = pointFor(center.position);
+    const branches = [pointFor(left.position), pointFor(right.position)];
+    const discharging = game.crystalBalanceComplete;
+    const dischargeProgress = discharging
+      ? Math.min(1, Math.max(0,
+        (now - game.crystalBarrierOpenedAt) / CONFIG.crystalConduitDischargeMs))
+      : 0;
+
+    if (discharging && dischargeProgress >= 1) return;
     ctx.save();
-    ctx.lineCap = "square";
-    paths.forEach((path) => {
+    branches.forEach((endpoint, branchIndex) => {
+      const deltaX = endpoint.x - centerPoint.x;
+      const deltaY = endpoint.y - centerPoint.y;
+      const segments = 14;
+      const amplitude = Math.min(10, Math.hypot(deltaX, deltaY) * 0.035);
+      const alpha = discharging ? 1 - dischargeProgress : 1;
+      const pathPoint = (index) => {
+        const progress = index / segments;
+        const envelope = Math.sin(progress * Math.PI);
+        const jitter = Math.sin(now / 37 + index * 2.4 + branchIndex * 1.7) *
+          amplitude * envelope;
+        return {
+          x: centerPoint.x + deltaX * progress - (deltaY / Math.hypot(deltaX, deltaY)) * jitter,
+          y: centerPoint.y + deltaY * progress + (deltaX / Math.hypot(deltaX, deltaY)) * jitter
+        };
+      };
+
+      ctx.globalAlpha = alpha;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(path[0][0], path[0][1]);
-      ctx.lineTo(path[1][0], path[1][1]);
-      ctx.strokeStyle = "#087d9a";
-      ctx.lineWidth = 8;
+      ctx.moveTo(centerPoint.x, centerPoint.y);
+      ctx.lineTo(endpoint.x, endpoint.y);
+      ctx.strokeStyle = "#123746";
+      ctx.lineWidth = 9;
       ctx.stroke();
-      ctx.strokeStyle = pulse > 0.5 ? "#81f5ff" : "#3db5d4";
-      ctx.shadowColor = "#48dff5";
-      ctx.shadowBlur = 5 + pulse * 9;
-      ctx.lineWidth = 3;
+
+      ctx.beginPath();
+      for (let index = 0; index <= segments; index++) {
+        const point = pathPoint(index);
+        if (index === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      }
+      ctx.strokeStyle = "#45d9f5";
+      ctx.shadowColor = "#59eaff";
+      ctx.shadowBlur = 10 + Math.sin(now / 90) * 4;
+      ctx.lineWidth = 4;
       ctx.stroke();
+      ctx.strokeStyle = "#eaffff";
+      ctx.shadowBlur = 5;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      if (!discharging) {
+        const pulseProgress = (now / 750 + branchIndex * 0.43) % 1;
+        const pulsePoint = pathPoint(Math.round(pulseProgress * segments));
+        ctx.fillStyle = "#ffffff";
+        ctx.shadowColor = "#65f4ff";
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(pulsePoint.x, pulsePoint.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        const cutPoint = {
+          x: centerPoint.x + deltaX * dischargeProgress,
+          y: centerPoint.y + deltaY * dischargeProgress
+        };
+        ctx.globalAlpha = 1 - dischargeProgress;
+        ctx.fillStyle = "#f3ffff";
+        ctx.shadowColor = "#68f4ff";
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        ctx.arc(cutPoint.x, cutPoint.y, 4 + 8 * (1 - dischargeProgress), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
     });
     ctx.restore();
   }
@@ -1382,28 +1624,63 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawBench(level) {
+  drawBench(level, game, now) {
     if (!level.bench) return;
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + level.bench.col * tile;
     const y = CONFIG.levelMapOffsetY + level.bench.row * tile;
+    const unlocked = game.crystalBalanceComplete;
+    const blinkOn = Math.floor(now / 260) % 2 === 0;
+    const panelColor = unlocked
+      ? blinkOn ? "#9dffd6" : "#51d9b0"
+      : "#6bdce8";
     ctx.save();
     ctx.fillStyle = "#101923";
     ctx.fillRect(x + 4, y + 12, tile - 8, 24);
-    ctx.fillStyle = "#6bdce8";
+    ctx.fillStyle = panelColor;
     ctx.fillRect(x + 4, y + 12, tile - 8, 4);
+    ctx.shadowColor = panelColor;
+    ctx.shadowBlur = unlocked && blinkOn ? 14 : 4;
     ctx.fillStyle = "#223b49";
     ctx.fillRect(x + 8, y + 18, tile - 16, 13);
     for (let index = 0; index < 3; index++) {
-      ctx.fillStyle = ["#6ef5ff", "#ffcb5b", "#99ffbd"][index];
+      ctx.fillStyle = unlocked
+        ? blinkOn ? "#dffff3" : "#49e5ab"
+        : ["#6ef5ff", "#ffcb5b", "#99ffbd"][index];
       ctx.fillRect(x + 10 + index * 10, y + 21, 6, 6);
       ctx.fillStyle = "#d9ffff";
       ctx.fillRect(x + 11 + index * 10, y + 22, 2, 2);
     }
+    ctx.shadowBlur = 0;
     ctx.fillStyle = "#516b78";
     ctx.fillRect(x + 8, y + 36, 4, 9);
     ctx.fillRect(x + tile - 12, y + 36, 4, 9);
+
+    if (!unlocked) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 150);
+      ctx.globalAlpha = 0.3 + pulse * 0.2;
+      ctx.fillStyle = "#48d9f4";
+      ctx.fillRect(x + 5, y + 5, tile - 10, 39);
+      ctx.globalAlpha = 0.7 + pulse * 0.25;
+      ctx.strokeStyle = "#a9f8ff";
+      ctx.shadowColor = "#42ddff";
+      ctx.shadowBlur = 8 + pulse * 10;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 7, y + 7, tile - 14, 35);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#e7ffff";
+      ctx.font = "bold 7px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("ESCUDO", x + tile / 2, y + 11);
+    } else {
+      ctx.globalAlpha = blinkOn ? 1 : 0.35;
+      ctx.strokeStyle = "#a8ffdf";
+      ctx.shadowColor = "#6affc5";
+      ctx.shadowBlur = blinkOn ? 13 : 3;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 5, y + 11, tile - 10, 26);
+    }
     ctx.restore();
   }
 
@@ -1621,11 +1898,6 @@ export class Renderer {
         ? TEMPERATURE_COLORS[value - min]
         : CONFIG.colors.numberLine[index];
       ctx.fillRect(x, barY, cellWidth - 2, barHeight);
-      if (value === level.goal.targetCharge) {
-        ctx.strokeStyle = level.goal.type === "key" ? CONFIG.colors.amber : "#8ff2ff";
-        ctx.lineWidth = 4;
-        ctx.strokeRect(x + 1, barY + 1, cellWidth - 4, barHeight - 2);
-      }
       if (value === 0) {
         ctx.strokeStyle = CONFIG.colors.textPrimary;
         ctx.lineWidth = 3;
@@ -1762,6 +2034,61 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawEnergyWave(wave, now) {
+    if (!wave) return;
+    const elapsed = now - wave.startedAt;
+    if (elapsed < 0 || elapsed > CONFIG.energyWaveDurationMs) return;
+
+    const progress = elapsed / CONFIG.energyWaveDurationMs;
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const fromX = CONFIG.levelMapOffsetX + (wave.from.col + 0.5) * tile;
+    const fromY = CONFIG.levelMapOffsetY + (wave.from.row + 0.5) * tile;
+    const toX = CONFIG.levelMapOffsetX + (wave.to.col + 0.5) * tile;
+    const toY = CONFIG.levelMapOffsetY + (wave.to.row + 0.5) * tile;
+    const distance = Math.max(0.7, Math.abs(wave.to.col - wave.from.col) +
+      Math.abs(wave.to.row - wave.from.row));
+    const facingAngle = {
+      right: 0,
+      down: Math.PI / 2,
+      left: Math.PI,
+      up: -Math.PI / 2
+    }[wave.facing] || 0;
+    const fade = 1 - progress * 0.65;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(fromX, fromY);
+    ctx.rotate(facingAngle);
+    for (let ring = 0; ring < 3; ring++) {
+      const ringProgress = progress - ring * 0.16;
+      if (ringProgress < 0) continue;
+      const radius = tile * (0.2 + ringProgress * distance);
+      ctx.globalAlpha = fade * (1 - ring * 0.12);
+      ctx.strokeStyle = ring === 1 ? "#aaffc8" : "#e4fff5";
+      ctx.shadowColor = "#6bffc9";
+      ctx.shadowBlur = 8 + (1 - progress) * 9;
+      ctx.lineWidth = ring === 1 ? 2.5 : 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, -0.78, 0.78);
+      ctx.stroke();
+    }
+
+    if (wave.targetRobotId) {
+      ctx.globalAlpha = fade;
+      ctx.rotate(-facingAngle);
+      ctx.translate(-fromX, -fromY);
+      ctx.strokeStyle = "#e7fff0";
+      ctx.shadowColor = "#5affb7";
+      ctx.shadowBlur = 16;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(toX, toY, tile * (0.28 + progress * 0.25), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   drawIceWeapon(position, facing) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
@@ -1876,8 +2203,12 @@ export class Renderer {
     this.clear();
     this.lastHitboxes = [];
     this.minimapBounds = null;
-    if (level.goal.type === "restore-crystal") this.drawCrystalProgress(game, now);
-    else this.drawChargeMeter(level, game, now);
+    if (level.goal.type === "restore-crystal") {
+      this.drawCrystalProgress(game, now);
+      this.drawCrystalBalanceBar(level, game);
+    } else {
+      this.drawChargeMeter(level, game, now);
+    }
 
     const robots = (level.robots || [level.robot]).map((robot, index) => {
       const robotState = game.robots[index];
@@ -1934,12 +2265,12 @@ export class Renderer {
       }
     }
 
-    this.drawCrystalConduits(level, now);
+    this.drawCrystalConduits(level, robots, game, now);
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt === null) this.drawHeatField(robot, position, now);
     });
     if (level.exit) this.drawExit(level, game, now);
-    this.drawBench(level);
+    this.drawBench(level, game, now);
     this.drawCrystal(level, now, game);
     game.cells.forEach((cell) => {
       this.drawButton(cell);
@@ -1951,11 +2282,20 @@ export class Renderer {
       this.drawKey(level.key.col, level.key.row, now);
     }
     robots.forEach(({ robot, position, state: robotState }) => {
-      if (robotState.destroyedAt === null) this.drawRobot(robot, position);
-      else this.drawShatterEffect(position, robotState.destroyedAt, now);
+      if (robotState.destroyedAt === null) {
+        this.drawRobot(
+          robot,
+          position,
+          Boolean(robot.balanceRole) && game.crystalBalanceComplete
+        );
+        this.drawRobotEnergy(robot, position, robotState, game, now);
+      } else {
+        this.drawShatterEffect(position, robotState.destroyedAt, now);
+      }
     });
     this.drawGuardLasers(game.guardLasers, now);
     this.drawLaser(game.laser, now);
+    this.drawEnergyWave(game.energyWave, now);
     const characterSize = playerRow >= level.rows - 1
       ? tile
       : Math.round(tile * 1.12);
@@ -1988,7 +2328,9 @@ export class Renderer {
         game.move ? game.stepPhase : 0
       );
     }
-    if (level.goal.type === "freeze-guardian") this.drawIceWeapon(game.playerPos, game.facing);
+    if (level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal") {
+      this.drawIceWeapon(game.playerPos, game.facing);
+    }
     this.drawPlayerIndicator(playerCol, playerRow, now);
     this.drawFloatingTexts(game.messages, now);
     ctx.restore();
@@ -2132,9 +2474,11 @@ export class Renderer {
     }
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt !== null) return;
-      ctx.fillStyle = robot.kind === "heater" || robot.kind === "laser-guard"
-        ? "#ff455f"
-        : CONFIG.colors.negative;
+      ctx.fillStyle = robot.balanceRole && game.crystalBalanceComplete
+        ? "#879196"
+        : robot.kind === "heater" || robot.kind === "laser-guard" || robot.balanceRole
+          ? "#ff455f"
+          : CONFIG.colors.negative;
       ctx.fillRect(
         mapX + Math.round(position.col * cellSize) + 1,
         mapY + Math.round(position.row * cellSize) + 1,
