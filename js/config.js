@@ -56,8 +56,12 @@ export const CONFIG = {
   robot: {
     moveDurationMs: 620,
     pauseDurationMs: 80,
-    collisionCooldownMs: 1250
+    collisionCooldownMs: 1250,
+    laserCooldownMs: 1800,
+    laserStunMs: 500,
+    laserDurationMs: 260
   },
+  crystalTeleportMs: 3200,
   audio: {
     enabled: true,
     select: "assets/audio/select.wav",

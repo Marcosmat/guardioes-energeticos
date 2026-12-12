@@ -10,7 +10,9 @@ export function createGameState(level, now) {
   }));
   return {
     playerPos: { ...level.spawn },
-    facing: level.goal.type === "freeze-guardian" ? "up" : "down",
+    facing: level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal"
+      ? "up"
+      : "down",
     turnOnlyDirection: null,
     stepPhase: 0,
     lastMoveTime: 0,
@@ -30,12 +32,61 @@ export function createGameState(level, now) {
     exitUnlocked: false,
     robots,
     laser: null,
+    guardLasers: [],
+    playerStunnedUntil: 0,
+    crystalReleasedAt: null,
+    puzzle: level.goal.type === "restore-crystal"
+      ? { equations: createPuzzleEquations(), currentIndex: 0, entry: "", feedback: "", complete: false }
+      : null,
+    consoleOpen: false,
     messages: []
   };
 }
 
 export function getRobotDefinitions(level) {
   return level.robots || [level.robot];
+}
+
+export function createPuzzleEquations(count = 3) {
+  return Array.from({ length: count }, () => {
+    const answer = Math.floor(Math.random() * 9) + 1;
+    let terms = [answer, 0, 0];
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const first = Math.floor(Math.random() * 15) - 5;
+      const second = Math.floor(Math.random() * 15) - 5;
+      const third = answer - first - second;
+      if (third >= -5 && third <= 9) {
+        terms = [first, second, third];
+        break;
+      }
+    }
+    const expression = terms.reduce((text, term, index) => {
+      const sign = term < 0 ? "-" : "+";
+      const value = Math.abs(term);
+      return index === 0
+        ? `${term < 0 ? "-" : ""}${value}`
+        : `${text} ${sign} ${value}`;
+    }, "");
+    return { expression, answer: String(answer), solved: false };
+  });
+}
+
+export function submitPuzzleAnswer(game) {
+  const puzzle = game.puzzle;
+  if (!puzzle || puzzle.complete) return "inactive";
+  if (!puzzle.entry) return "empty";
+
+  const equation = puzzle.equations[puzzle.currentIndex];
+  if (puzzle.entry !== equation.answer) {
+    puzzle.entry = "";
+    return "incorrect";
+  }
+
+  equation.solved = true;
+  puzzle.currentIndex++;
+  puzzle.complete = puzzle.currentIndex === puzzle.equations.length;
+  puzzle.entry = "";
+  return puzzle.complete ? "complete" : "correct";
 }
 
 export function applyChargeDelta(game, delta, level, now) {

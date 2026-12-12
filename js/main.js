@@ -13,7 +13,8 @@ import {
   getRobotDefinitions,
   getRobotPosition,
   refreshCells,
-  robotCollidesWithPlayer
+  robotCollidesWithPlayer,
+  submitPuzzleAnswer
 } from "./gameState.js";
 
 const canvas = document.getElementById("gameCanvas");
@@ -39,6 +40,14 @@ const missionHelpButtonEl = document.getElementById("missionHelpButton");
 const missionModalTitleEl = document.getElementById("missionModalTitle");
 const missionModalSummaryEl = document.getElementById("missionModalSummary");
 const missionModalStepsEl = document.getElementById("missionModalSteps");
+const consoleScreenEl = document.getElementById("consoleScreen");
+const consoleProgressEl = document.getElementById("consoleProgress");
+const equationFieldsEl = document.getElementById("equationFields");
+const consolePromptEl = document.getElementById("consolePrompt");
+const consoleEntryEl = document.getElementById("consoleEntry");
+const consoleFeedbackEl = document.getElementById("consoleFeedback");
+const consoleKeypadEl = document.getElementById("consoleKeypad");
+const activateCrystalButtonEl = document.getElementById("activateCrystalButton");
 const appEl = document.querySelector(".app");
 const gameScreenStyleTarget = document.querySelector(".game-screen");
 const canvasWrapperEl = document.querySelector(".canvas-wrapper");
@@ -83,6 +92,117 @@ function setMissionModal(open) {
     missionModalEl.querySelector("[data-action='close-mission-modal']").focus({ preventScroll: true });
   }
 }
+
+function renderConsole() {
+  const puzzle = state.game && state.game.puzzle;
+  if (!puzzle) return;
+
+  equationFieldsEl.replaceChildren(...puzzle.equations.map((equation, index) => {
+    const field = document.createElement("div");
+    field.className = "equation-field";
+    if (equation.solved) field.classList.add("solved");
+    else if (index === puzzle.currentIndex) field.classList.add("active");
+
+    const label = document.createElement("span");
+    label.className = "equation-field-label";
+    label.textContent = `DÍGITO ${index + 1}`;
+    const expression = document.createElement("span");
+    expression.className = "equation-expression";
+    expression.textContent = equation.expression;
+    const digit = document.createElement("span");
+    digit.className = "equation-digit";
+    digit.textContent = equation.solved ? equation.answer : "•";
+    field.append(label, expression, digit);
+    return field;
+  }));
+
+  const complete = puzzle.complete;
+  const activeNumber = Math.min(puzzle.currentIndex + 1, puzzle.equations.length);
+  consoleProgressEl.textContent = complete
+    ? `CÓDIGO LIBERADO: ${puzzle.equations.map((equation) => equation.answer).join("")}`
+    : `RESOLVA O DÍGITO ${activeNumber} DE ${puzzle.equations.length}`;
+  consolePromptEl.textContent = complete ? "SEQUÊNCIA" : `RESPOSTA ${activeNumber}`;
+  consoleEntryEl.textContent = complete
+    ? puzzle.equations.map((equation) => equation.answer).join("")
+    : puzzle.entry || "_";
+  consoleFeedbackEl.textContent = puzzle.feedback;
+  consoleKeypadEl.hidden = complete;
+  activateCrystalButtonEl.hidden = !complete;
+}
+
+function setConsoleOpen(open) {
+  if (!state.game) return;
+  state.game.consoleOpen = open;
+  consoleScreenEl.hidden = !open;
+  document.body.classList.toggle("console-open", open);
+  if (open) {
+    renderConsole();
+    consoleScreenEl.querySelector("[data-action='close-console']").focus({ preventScroll: true });
+  }
+}
+
+function openCrystalConsole(now) {
+  const level = getCurrentLevel();
+  const game = state.game;
+  if (!level.bench || !isNear(game.playerPos, level.bench)) {
+    addMessage(game.playerPos.col, game.playerPos.row, "APROXIME-SE DA BANCADA", "warn", now);
+    return;
+  }
+  setConsoleOpen(true);
+  assets.playSound("select");
+}
+
+function enterConsoleDigit(digit) {
+  const puzzle = state.game && state.game.puzzle;
+  if (!puzzle || puzzle.complete) return;
+  puzzle.entry = digit;
+  puzzle.feedback = "";
+  renderConsole();
+}
+
+function clearConsoleEntry() {
+  const puzzle = state.game && state.game.puzzle;
+  if (!puzzle || puzzle.complete) return;
+  puzzle.entry = "";
+  puzzle.feedback = "";
+  renderConsole();
+}
+
+function submitConsoleAnswer() {
+  const puzzle = state.game && state.game.puzzle;
+  if (!puzzle || puzzle.complete) return;
+  const result = submitPuzzleAnswer(state.game);
+  if (result === "empty") {
+    puzzle.feedback = "SELECIONE UM DÍGITO";
+    renderConsole();
+    return;
+  }
+  if (result === "correct" || result === "complete") {
+    puzzle.feedback = result === "complete"
+      ? "TODOS OS DÍGITOS LIBERADOS"
+      : "DÍGITO CORRETO";
+    assets.playSound("select");
+  } else {
+    puzzle.feedback = "RESPOSTA INCORRETA — TENTE NOVAMENTE";
+    assets.playSound("step");
+  }
+  renderConsole();
+}
+
+function releaseCrystal(now) {
+  const game = state.game;
+  if (!game || !game.puzzle || !game.puzzle.complete) return;
+  game.crystalReleasedAt = now;
+  game.consoleOpen = false;
+  consoleScreenEl.hidden = true;
+  document.body.classList.remove("console-open");
+  addMessage(game.playerPos.col, game.playerPos.row, "CRISTAL LIBERADO!", "positive", now);
+  assets.playSound("select");
+}
+
+consoleScreenEl.addEventListener("keydown", (event) => {
+  if (event.code === "Enter") event.preventDefault();
+});
 
 missionHelpButtonEl.addEventListener("click", () => {
   setMissionModal(true);
@@ -248,6 +368,7 @@ function addMessage(col, row, text, tone, now) {
 }
 
 function startLevel(levelIdx, now = performance.now()) {
+  if (state.game) setConsoleOpen(false);
   state.currentLevelIndex = levelIdx;
   state.game = createGameState(getCurrentLevel(), now);
   state.pendingVictory = false;
@@ -257,6 +378,7 @@ function startLevel(levelIdx, now = performance.now()) {
 }
 
 function returnToMenu() {
+  if (state.game) setConsoleOpen(false);
   state.game = null;
   state.pendingVictory = false;
   setMissionModal(false);
@@ -270,6 +392,28 @@ function updateHud() {
   const char = getSelectedCharacter();
   const level = getCurrentLevel();
   const game = state.game;
+  const crystalLevel = level.goal.type === "restore-crystal";
+  if (crystalLevel) {
+    const solvedCount = game.puzzle.currentIndex;
+    const keyStatus = game.puzzle.complete
+      ? "SEQUÊNCIA COMPLETA • CRISTAL PRONTO"
+      : `DÍGITOS LIBERADOS: ${solvedCount}/3`;
+    hudContentEl.innerHTML = `
+      <span class="charge-display">${level.name}</span>
+      <span class="key-status ${game.puzzle.complete ? "crystal-ready" : "laser-charging"}">${keyStatus}</span>
+      <span>Agente: <strong>${char.name}</strong></span>
+      <span>DESVIE DOS LASERS • SINCRONIZE O CRISTAL GEMINI</span>
+    `;
+    missionHelpButtonEl.hidden = !level.mission;
+    missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
+    hintEl.textContent = game.crystalReleasedAt !== null
+      ? state.screen === "WON"
+        ? "Cristal Gemini recuperado • Esc: menu • R: reiniciar"
+        : "Cristal liberado • Teletransporte em andamento"
+      : "Aproxime-se da bancada • E/Ação: interagir • Desvie dos feixes dos robôs • Esc: menu";
+    return;
+  }
+
   const targetCharge = level.goal.targetCharge;
   const keyStatus = level.goal.type === "key"
     ? game.hasKey
@@ -387,6 +531,24 @@ document.addEventListener("click", (event) => {
       setMissionModal(false);
       assets.playSound("select");
       break;
+    case "close-console":
+      setConsoleOpen(false);
+      assets.playSound("select");
+      break;
+    case "console-digit":
+      if (state.screen === "PLAYING" && state.game.consoleOpen) {
+        enterConsoleDigit(actionButton.dataset.digit);
+      }
+      break;
+    case "console-clear":
+      if (state.screen === "PLAYING" && state.game.consoleOpen) clearConsoleEntry();
+      break;
+    case "console-enter":
+      if (state.screen === "PLAYING" && state.game.consoleOpen) submitConsoleAnswer();
+      break;
+    case "activate-crystal":
+      if (state.screen === "PLAYING" && state.game.consoleOpen) releaseCrystal(now);
+      break;
   }
 });
 
@@ -436,6 +598,7 @@ function checkRobotCollisions(level, now) {
   const game = state.game;
   getRobotDefinitions(level).forEach((robot, index) => {
     const robotState = game.robots[index];
+    if (robot.kind === "laser-guard") return;
     if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index)) return;
 
     const robotPosition = getRobotPosition(game, level, index);
@@ -446,6 +609,60 @@ function checkRobotCollisions(level, now) {
     if (result.hitLowerLimit) {
       game.chargeFeedback.text = `Robô ${valueText}: limite ${level.numberLine.min} → ${game.charge}`;
     }
+    assets.playSound("step");
+  });
+}
+
+function fireGuardLasers(level, now) {
+  if (level.goal.type !== "restore-crystal") return;
+
+  const directions = {
+    up: { col: 0, row: -1 },
+    down: { col: 0, row: 1 },
+    left: { col: -1, row: 0 },
+    right: { col: 1, row: 0 }
+  };
+  const game = state.game;
+  getRobotDefinitions(level).forEach((robot, index) => {
+    if (robot.kind !== "laser-guard") return;
+    const robotState = game.robots[index];
+    if (now < robotState.readyAt) return;
+
+    const position = getRobotPosition(game, level, index);
+    const direction = directions[robot.facing];
+    const deltaCol = game.playerPos.col - position.col;
+    const deltaRow = game.playerPos.row - position.row;
+    const distance = Math.abs(deltaCol) + Math.abs(deltaRow);
+    const inFront = robot.facing === "up"
+      ? deltaCol === 0 && deltaRow < 0
+      : robot.facing === "down"
+        ? deltaCol === 0 && deltaRow > 0
+        : robot.facing === "left"
+          ? deltaRow === 0 && deltaCol < 0
+          : deltaRow === 0 && deltaCol > 0;
+    if (!inFront || distance > robot.laserRange) return;
+
+    let blocked = false;
+    for (let step = 1; step < distance; step++) {
+      const col = position.col + direction.col * step;
+      const row = position.row + direction.row * step;
+      if (level.map[row][col] === "#" ||
+          level.map[row][col] === "X" ||
+          level.map[row][col] === " ") {
+        blocked = true;
+        break;
+      }
+    }
+    if (blocked) return;
+
+    game.guardLasers.push({
+      from: { ...position },
+      to: { ...game.playerPos },
+      startedAt: now
+    });
+    game.playerStunnedUntil = now + CONFIG.robot.laserStunMs;
+    robotState.readyAt = now + CONFIG.robot.laserCooldownMs;
+    addMessage(game.playerPos.col, game.playerPos.row, "ATINGIDO PELO LASER!", "negative", now);
     assets.playSound("step");
   });
 }
@@ -468,7 +685,9 @@ function fireLaser(level, now) {
     const col = game.playerPos.col + direction.col * distance;
     const row = game.playerPos.row + direction.row * distance;
     if (row < 0 || row >= level.rows || col < 0 || col >= level.cols) break;
-    if (level.map[row][col] === "#" || level.map[row][col] === "X") break;
+    if (level.map[row][col] === "#" ||
+        level.map[row][col] === "X" ||
+        level.map[row][col] === " ") break;
     endpoint = { col, row };
     if (!guardian || game.robots[guardianIndex].destroyedAt !== null) continue;
     const guardianPosition = getRobotPosition(game, level, guardianIndex);
@@ -520,14 +739,19 @@ function enterTile(level, col, row, now) {
     assets.playSound("select");
   }
 
-  if (col === level.exit.col && row === level.exit.row && game.exitUnlocked) {
+  if (level.bench && col === level.bench.col && row === level.bench.row) {
+    openCrystalConsole(now);
+  }
+
+  if (level.exit && col === level.exit.col && row === level.exit.row && game.exitUnlocked) {
     state.pendingVictory = true;
   }
 }
 
 function updatePlaying(now) {
   if (input.wasPressed("Escape")) {
-    if (state.missionModalOpen) setMissionModal(false);
+    if (state.game && state.game.consoleOpen) setConsoleOpen(false);
+    else if (state.missionModalOpen) setMissionModal(false);
     else returnToMenu();
     return;
   }
@@ -541,10 +765,29 @@ function updatePlaying(now) {
     return;
   }
   if (state.screen !== "PLAYING") return;
-  if (state.missionModalOpen) return;
-
   const level = getCurrentLevel();
   const game = state.game;
+  if (game.consoleOpen) {
+    if (input.wasPressed("KeyE") && game.puzzle.complete) {
+      releaseCrystal(now);
+    } else if (input.wasPressed("Enter")) {
+      submitConsoleAnswer();
+    } else {
+      for (let digit = 0; digit <= 9; digit++) {
+        if (input.wasPressed(`Digit${digit}`) || input.wasPressed(`Numpad${digit}`)) {
+          enterConsoleDigit(String(digit));
+          break;
+        }
+      }
+    }
+    return;
+  }
+  if (game.crystalReleasedAt !== null) {
+    if (now - game.crystalReleasedAt >= CONFIG.crystalTeleportMs) showScreen("WON");
+    return;
+  }
+  if (state.missionModalOpen) return;
+
   refreshCells(game, now).forEach((cell) => {
     addMessage(
       cell.col,
@@ -556,9 +799,12 @@ function updatePlaying(now) {
   });
   advanceRobots(game, level, now);
   checkRobotCollisions(level, now);
+  fireGuardLasers(level, now);
   if (input.wasPressed("KeyE")) {
     if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
       fireLaser(level, now);
+    } else if (level.goal.type === "restore-crystal") {
+      openCrystalConsole(now);
     } else {
       activateNearbyCell(now);
     }
@@ -576,6 +822,7 @@ function updatePlaying(now) {
   }
 
   if (now - game.lastMoveTime < CONFIG.moveCooldownMs) return;
+  if (now < game.playerStunnedUntil) return;
 
   if (game.turnOnlyDirection &&
       !DIRECTION_KEYS[game.turnOnlyDirection].some((code) => input.isDown(code))) {
@@ -615,7 +862,9 @@ function updatePlaying(now) {
   const nextCol = game.playerPos.col + dCol;
   const nextRow = game.playerPos.row + dRow;
   if (nextRow < 0 || nextRow >= level.rows || nextCol < 0 || nextCol >= level.cols) return;
-  if (level.map[nextRow][nextCol] === "#" || level.map[nextRow][nextCol] === "X") return;
+  if (level.map[nextRow][nextCol] === "#" ||
+      level.map[nextRow][nextCol] === "X" ||
+      level.map[nextRow][nextCol] === " ") return;
 
   if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
     const guardianIndex = getRobotDefinitions(level)
@@ -628,7 +877,21 @@ function updatePlaying(now) {
     }
   }
 
-  if (nextCol === level.exit.col && nextRow === level.exit.row && !game.exitUnlocked) {
+  if (level.goal.type === "restore-crystal" &&
+      getRobotDefinitions(level).some((robot, index) => {
+        const position = getRobotPosition(game, level, index);
+        return position.col === nextCol && position.row === nextRow;
+      })) {
+    addMessage(nextCol, nextRow, "SENTINELA BLOQUEANDO", "warn", now);
+    return;
+  }
+
+  if (level.crystal && nextCol === level.crystal.col && nextRow === level.crystal.row) {
+    addMessage(nextCol, nextRow, "CRISTAL EM CONTENÇÃO", "warn", now);
+    return;
+  }
+
+  if (level.exit && nextCol === level.exit.col && nextRow === level.exit.row && !game.exitUnlocked) {
     addMessage(
       nextCol,
       nextRow,
@@ -672,6 +935,9 @@ function loop(now) {
   }
 
   if (state.game) {
+    state.game.guardLasers = state.game.guardLasers.filter(
+      (laser) => now - laser.startedAt <= CONFIG.robot.laserDurationMs
+    );
     state.game.messages = state.game.messages.filter(
       (message) => now - message.createdAt < CONFIG.messageDurationMs
     );

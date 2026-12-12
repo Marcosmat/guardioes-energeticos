@@ -8,6 +8,11 @@ const TEMPERATURE_COLORS = [
   "#ed596b", "#da4056", "#c92e49", "#b5233c", "#961b35"
 ];
 
+function smoothstep(value) {
+  const clamped = Math.max(0, Math.min(1, value));
+  return clamped * clamped * (3 - 2 * clamped);
+}
+
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas;
@@ -257,7 +262,6 @@ export class Renderer {
     r(69, 61, 4, 10, "#f5d166");
     r(34, 65, 2, 4, "#fff1a1");
     r(69, 65, 2, 4, "#fff1a1");
-    ctx.restore();
     ctx.restore();
   }
 
@@ -587,6 +591,18 @@ export class Renderer {
       ctx.strokeRect(x, y, tile, tile);
       return;
     }
+    if (groundType === "hex_lab") {
+      ctx.fillStyle = (row + col) % 2 === 0 ? "#293d50" : "#233647";
+      ctx.fillRect(x, y, tile, tile);
+      ctx.fillStyle = "rgba(80, 225, 241, 0.3)";
+      ctx.fillRect(x + 5, y + 5, tile - 10, 2);
+      ctx.fillStyle = "rgba(7, 18, 30, 0.5)";
+      ctx.fillRect(x + 5, y + tile - 7, tile - 10, 2);
+      ctx.strokeStyle = "rgba(104, 223, 239, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, tile, tile);
+      return;
+    }
     const margin = Math.floor(tile / 8);
     ctx.fillStyle = (row + col) % 2 === 0 ? CONFIG.colors.floorLight : CONFIG.colors.floorDark;
     ctx.fillRect(x, y, tile, tile);
@@ -620,6 +636,22 @@ export class Renderer {
       ctx.fillRect(x + 28, y + 29, 13, 3);
       ctx.strokeStyle = "#111a1d";
       ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+      ctx.lineWidth = 1;
+      return;
+    }
+    if (groundType === "hex_lab") {
+      ctx.fillStyle = "#101c2a";
+      ctx.fillRect(x, y, tile, tile);
+      ctx.fillStyle = "#365266";
+      ctx.fillRect(x + 3, y + 3, tile - 6, 5);
+      ctx.fillStyle = "#1a2c3b";
+      ctx.fillRect(x + 5, y + 10, tile - 10, tile - 14);
+      ctx.fillStyle = "#63d9e8";
+      ctx.fillRect(x + 7, y + 17, 3, 5);
+      ctx.fillRect(x + tile - 10, y + 17, 3, 5);
+      ctx.strokeStyle = "#080f19";
+      ctx.lineWidth = 2;
       ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
       ctx.lineWidth = 1;
       return;
@@ -733,10 +765,20 @@ export class Renderer {
     ctx.lineWidth = 3;
     ctx.strokeRect(valueX, valueY, valueW, 18);
     ctx.lineWidth = 1;
-    ctx.fillStyle = item.active ? CONFIG.colors.positive : CONFIG.colors.textPrimary;
-    ctx.font = "bold 16px 'Courier New', monospace";
+    const energyLabel = `+${item.value}`;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 15px 'Arial Black', Arial, sans-serif";
+    const energyFontSize = Math.max(
+      9,
+      Math.floor(15 * Math.min(1, (valueW - 6) / ctx.measureText(energyLabel).width))
+    );
+    ctx.font = `900 ${energyFontSize}px 'Arial Black', Arial, sans-serif`;
     ctx.textAlign = "center";
-    ctx.fillText(`+${item.value}`, x + tile / 2, valueY + 14);
+    ctx.strokeStyle = "#07151c";
+    ctx.lineWidth = 2.5;
+    ctx.strokeText(energyLabel, x + tile / 2, valueY + 14);
+    ctx.lineWidth = 1;
+    ctx.fillText(energyLabel, x + tile / 2, valueY + 14);
     ctx.fillStyle = pulse > 0.52 ? "#ffffff" : "#82f4ff";
     ctx.fillRect(x + tile * 0.1, y + tile * 0.58, 2, 4);
     ctx.fillRect(x + tile * 0.88, y + tile * 0.7, 2, 3);
@@ -772,16 +814,29 @@ export class Renderer {
     ctx.lineWidth = 2;
     ctx.strokeRect(centerX - 12, y + 18, 24, 29);
     ctx.shadowBlur = 0;
-    ctx.globalAlpha = 0.72 + pulse * 0.28;
+    const capsuleAlpha = 0.72 + pulse * 0.28;
+    ctx.globalAlpha = capsuleAlpha;
     ctx.fillStyle = "#10202a";
     ctx.fillRect(x + 5, y + 1, tile - 10, 18);
     ctx.strokeStyle = pulse > 0.5 ? "#c9fbff" : "#6bd9f2";
     ctx.lineWidth = 2;
     ctx.strokeRect(x + 5, y + 1, tile - 10, 18);
-    ctx.fillStyle = "#effaff";
-    ctx.font = "bold 15px 'Courier New', monospace";
+    const capsuleLabel = `${item.value}`;
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 15px 'Arial Black', Arial, sans-serif";
+    const capsuleFontSize = Math.max(
+      9,
+      Math.floor(15 * Math.min(1, (tile - 16) / ctx.measureText(capsuleLabel).width))
+    );
+    ctx.font = `900 ${capsuleFontSize}px 'Arial Black', Arial, sans-serif`;
     ctx.textAlign = "center";
-    ctx.fillText(`${item.value}`, centerX, y + 15);
+    ctx.strokeStyle = "#07151c";
+    ctx.lineWidth = 2.5;
+    ctx.strokeText(capsuleLabel, centerX, y + 14);
+    ctx.lineWidth = 1;
+    ctx.fillText(capsuleLabel, centerX, y + 14);
+    ctx.globalAlpha = capsuleAlpha;
     ctx.fillStyle = "#082a39";
     ctx.fillRect(centerX - 5, y + 19, 10, 3);
     ctx.fillRect(centerX - 8, y + 22, 16, 3);
@@ -909,7 +964,9 @@ export class Renderer {
     const screenY = Math.round(CONFIG.levelMapOffsetY + position.row * tile);
     const scale = tile / 64;
     const img = this.assets.images.get("robot");
-    const isThermalRobot = robot.kind === "heater" || robot.kind === "guardian";
+    const isThermalRobot = robot.kind === "heater" ||
+      robot.kind === "guardian" ||
+      robot.kind === "laser-guard";
     const armor = isThermalRobot ? "#a83246" : "#748b99";
     const armorLight = isThermalRobot ? "#f06a7a" : "#a9bdc7";
     const armorDark = isThermalRobot ? "#5d2635" : "#263f4c";
@@ -984,15 +1041,34 @@ export class Renderer {
       ctx.fillRect(x + 19, y + 56, 12, 4);
       ctx.fillRect(x + 33, y + 56, 12, 4);
     }
+    if (robot.kind === "laser-guard") {
+      const emitter = {
+        up: [27, 4, 10, 5],
+        down: [27, 55, 10, 5],
+        left: [5, 23, 6, 10],
+        right: [53, 23, 6, 10]
+      }[robot.facing];
+      ctx.fillStyle = "#ff284d";
+      ctx.shadowColor = "#ff284d";
+      ctx.shadowBlur = 8;
+      ctx.fillRect(...emitter);
+      ctx.shadowBlur = 0;
+    }
     ctx.fillStyle = isThermalRobot ? "#a91e37" : CONFIG.colors.robotBadge;
     ctx.fillRect(17, 39, 30, 13);
     ctx.strokeStyle = "#ffe4e7";
     ctx.lineWidth = 2;
     ctx.strokeRect(17, 39, 30, 13);
-    ctx.fillStyle = CONFIG.colors.negative;
-    ctx.font = "bold 12px 'Courier New', monospace";
+    ctx.fillStyle = robot.kind === "laser-guard" ? "#ffffff" : CONFIG.colors.negative;
+    ctx.font = robot.kind === "laser-guard"
+      ? "bold 8px 'Courier New', monospace"
+      : "bold 12px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${robot.value > 0 ? "+" : ""}${robot.value}`, 32, 49);
+    ctx.fillText(
+      robot.kind === "laser-guard" ? "LASER" : `${robot.value > 0 ? "+" : ""}${robot.value}`,
+      32,
+      49
+    );
     ctx.restore();
   }
 
@@ -1040,8 +1116,32 @@ export class Renderer {
     const y = CONFIG.levelMapOffsetY + row * tile;
     const img = this.assets.images.get("key");
     const blinkOn = Math.floor(now / CONFIG.goalBlinkIntervalMs) % 2 === 0;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 230);
     ctx.save();
+    const centerX = x + tile / 2;
+    const centerY = y + tile * 0.48;
+    const auraRadius = tile * (0.46 + pulse * 0.1);
+    const aura = ctx.createRadialGradient(centerX, centerY, 2, centerX, centerY, auraRadius);
+    aura.addColorStop(0, "rgba(227, 255, 255, 0.72)");
+    aura.addColorStop(0.35, "rgba(105, 229, 255, 0.36)");
+    aura.addColorStop(1, "rgba(105, 229, 255, 0)");
+    ctx.globalAlpha = blinkOn ? 0.7 + pulse * 0.3 : 0.3 + pulse * 0.18;
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY, auraRadius, auraRadius * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = blinkOn ? 0.9 : 0.35;
+    ctx.strokeStyle = pulse > 0.5 ? "#eaffff" : "#75eaff";
+    ctx.shadowColor = "#70eaff";
+    ctx.shadowBlur = 7 + pulse * 11;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(centerX, centerY, tile * (0.27 + pulse * 0.08), tile * 0.22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.globalAlpha = blinkOn ? 1 : 0.25;
+    ctx.shadowColor = "#8ff2ff";
+    ctx.shadowBlur = 8 + pulse * 10;
     if (img) {
       ctx.drawImage(img, x + 7, y + 5, 34, 34);
     } else {
@@ -1053,6 +1153,7 @@ export class Renderer {
       ctx.fillStyle = "#fff1bd";
       ctx.fillRect(x + 12, y + 14, 4, 4);
     }
+    ctx.shadowBlur = 0;
     ctx.fillStyle = CONFIG.colors.amber;
     ctx.font = "bold 10px 'Courier New', monospace";
     ctx.textAlign = "center";
@@ -1075,6 +1176,347 @@ export class Renderer {
     ctx.fillStyle = CONFIG.colors.textSecondary;
     ctx.fillRect(x + 17, y + 15, 14, 2);
     ctx.fillRect(x + 17, y + 33, 14, 2);
+  }
+
+  drawCrystalProgress(game, now) {
+    const ctx = this.ctx;
+    const label = "DÍGITOS DO CRISTAL";
+    const cellWidth = 58;
+    const cellHeight = 32;
+    const gap = 8;
+    const totalWidth = cellWidth * 3 + gap * 2;
+    const startX = Math.floor((this.canvas.width - totalWidth) / 2);
+    ctx.fillStyle = CONFIG.colors.accent;
+    ctx.font = "bold 12px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(label, this.canvas.width / 2, 15);
+    game.puzzle.equations.forEach((equation, index) => {
+      const x = startX + index * (cellWidth + gap);
+      ctx.fillStyle = equation.solved ? "#165b48" : "#101c27";
+      ctx.fillRect(x, 28, cellWidth, cellHeight);
+      ctx.strokeStyle = equation.solved ? "#8affc7" : "#527383";
+      ctx.lineWidth = index === game.puzzle.currentIndex && !game.puzzle.complete ? 3 : 2;
+      ctx.strokeRect(x + 1, 29, cellWidth - 2, cellHeight - 2);
+      ctx.fillStyle = equation.solved ? "#ffffff" : "#829ba6";
+      ctx.font = "900 23px 'Arial Black', Arial, sans-serif";
+      ctx.fillText(equation.solved ? equation.answer : "•", x + cellWidth / 2, 53);
+    });
+    ctx.lineWidth = 1;
+    if (game.crystalReleasedAt !== null) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 70);
+      ctx.globalAlpha = 0.55 + pulse * 0.45;
+      ctx.fillStyle = "#fff4a8";
+      ctx.font = "bold 11px 'Courier New', monospace";
+      ctx.fillText("TELETRANSPORTE ATIVADO", this.canvas.width / 2, 78);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  drawCrystalConduits(level, now) {
+    if (!level.crystal) return;
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (level.crystal.col + 0.5) * tile;
+    const topY = CONFIG.levelMapOffsetY + level.crystal.row * tile;
+    const branchY = CONFIG.levelMapOffsetY + tile * 4.2;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 180);
+    const paths = [
+      [[centerX, topY + tile * 1.25], [centerX, branchY]],
+      [[centerX, branchY], [CONFIG.levelMapOffsetX + 3.5 * tile, CONFIG.levelMapOffsetY + 5.5 * tile]],
+      [[centerX, branchY], [CONFIG.levelMapOffsetX + 9.5 * tile, CONFIG.levelMapOffsetY + 5.5 * tile]]
+    ];
+    ctx.save();
+    ctx.lineCap = "square";
+    paths.forEach((path) => {
+      ctx.beginPath();
+      ctx.moveTo(path[0][0], path[0][1]);
+      ctx.lineTo(path[1][0], path[1][1]);
+      ctx.strokeStyle = "#087d9a";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+      ctx.strokeStyle = pulse > 0.5 ? "#81f5ff" : "#3db5d4";
+      ctx.shadowColor = "#48dff5";
+      ctx.shadowBlur = 5 + pulse * 9;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  drawCrystal(level, now, game) {
+    if (!level.crystal) return;
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const startX = CONFIG.levelMapOffsetX + (level.crystal.col + 0.5) * tile;
+    const startY = CONFIG.levelMapOffsetY + level.crystal.row * tile + 40;
+    const progress = game.crystalReleasedAt === null
+      ? 0
+      : Math.min(1, Math.max(0, (now - game.crystalReleasedAt) / CONFIG.crystalTeleportMs));
+    const flight = smoothstep(Math.min(1, progress / 0.78));
+    const playerX = CONFIG.levelMapOffsetX + (game.playerPos.col + 0.5) * tile;
+    const playerY = CONFIG.levelMapOffsetY + (game.playerPos.row + 0.5) * tile;
+    const centerX = startX + (playerX - startX) * flight;
+    const centerY = startY + (playerY - startY) * flight - Math.sin(flight * Math.PI) * tile * 0.9;
+    const scale = 1 - flight * 0.58;
+    const halfWidth = tile * 0.34 * scale;
+    const height = tile * 1.28 * scale;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 190);
+    const crystalAlpha = 1 - smoothstep((progress - 0.74) / 0.26);
+    const panelAlpha = 1 - smoothstep(progress / 0.8);
+    const panelY = startY + tile * 0.62;
+
+    ctx.save();
+    if (panelAlpha > 0) {
+      ctx.globalAlpha = panelAlpha;
+      ctx.lineJoin = "round";
+      for (let wire = -1; wire <= 1; wire++) {
+        const wireX = startX + wire * 10;
+        ctx.beginPath();
+        ctx.moveTo(wireX, panelY + 4);
+        ctx.lineTo(wireX, panelY + 12);
+        ctx.lineTo(wireX + wire * 5, panelY + 19);
+        ctx.lineTo(wireX + wire * 5, panelY + 28);
+        ctx.strokeStyle = "#0b2433";
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.strokeStyle = wire === 0 ? "#aaffff" : wire < 0 ? "#4ddcf3" : "#b39cff";
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 7 + pulse * 5;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#07151f";
+      ctx.fillRect(startX - 29, panelY - 5, 58, 15);
+      ctx.fillStyle = "#21495d";
+      ctx.fillRect(startX - 27, panelY - 7, 54, 11);
+      ctx.fillStyle = pulse > 0.5 ? "#caffff" : "#5ee7f4";
+      ctx.fillRect(startX - 23, panelY - 5, 46, 3);
+      ctx.fillStyle = "#102b3b";
+      ctx.fillRect(startX - 20, panelY, 40, 5);
+      ctx.strokeStyle = "#9cffff";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(startX - 27, panelY - 7, 54, 11);
+      for (let port = -1; port <= 1; port++) {
+        ctx.fillStyle = port === 0 ? "#f8ffff" : "#75eaff";
+        ctx.fillRect(startX + port * 14 - 2, panelY + 1, 4, 2);
+      }
+    }
+
+    ctx.globalAlpha = crystalAlpha;
+    ctx.shadowColor = "#83f7ff";
+    ctx.shadowBlur = 18 + pulse * 18;
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(flight * Math.PI * 1.5);
+    ctx.beginPath();
+    ctx.moveTo(0, -height / 2);
+    ctx.lineTo(halfWidth * 0.78, -height * 0.23);
+    ctx.lineTo(halfWidth, height * 0.22);
+    ctx.lineTo(0, height / 2);
+    ctx.lineTo(-halfWidth, height * 0.22);
+    ctx.lineTo(-halfWidth * 0.78, -height * 0.23);
+    ctx.closePath();
+    const crystalGradient = ctx.createLinearGradient(-halfWidth, 0, halfWidth, 0);
+    crystalGradient.addColorStop(0, "#35c8ec");
+    crystalGradient.addColorStop(0.28, "#e5ffff");
+    crystalGradient.addColorStop(0.54, "#827eff");
+    crystalGradient.addColorStop(0.78, "#fff8a8");
+    crystalGradient.addColorStop(1, "#36c5ed");
+    ctx.fillStyle = crystalGradient;
+    ctx.fill();
+    ctx.strokeStyle = "#e9ffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "rgba(37, 121, 206, 0.44)";
+    ctx.beginPath();
+    ctx.moveTo(0, -height / 2);
+    ctx.lineTo(-halfWidth * 0.78, -height * 0.23);
+    ctx.lineTo(-halfWidth, height * 0.22);
+    ctx.lineTo(0, height / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.74)";
+    ctx.beginPath();
+    ctx.moveTo(-halfWidth * 0.13, -height * 0.38);
+    ctx.lineTo(halfWidth * 0.32, -height * 0.2);
+    ctx.lineTo(halfWidth * 0.12, height * 0.22);
+    ctx.lineTo(-halfWidth * 0.06, height * 0.34);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+    ctx.lineWidth = Math.max(1, tile * 0.025);
+    ctx.beginPath();
+    ctx.moveTo(0, -height * 0.43);
+    ctx.lineTo(0, height * 0.45);
+    ctx.stroke();
+    ctx.restore();
+
+    if (flight > 0.02 && crystalAlpha > 0) {
+      ctx.save();
+      for (let particle = 0; particle < 9; particle++) {
+        const tail = Math.max(0, flight - particle * 0.055);
+        const x = startX + (playerX - startX) * tail;
+        const y = startY + (playerY - startY) * tail - Math.sin(tail * Math.PI) * tile * 0.9;
+        const angle = now / 130 + particle * 2.4;
+        const orbit = tile * (0.18 + (particle % 3) * 0.09);
+        const particleX = x + Math.cos(angle) * orbit;
+        const particleY = y + Math.sin(angle) * orbit;
+        const size = 2 + (particle % 3);
+        ctx.globalAlpha = crystalAlpha * (1 - particle / 10);
+        ctx.fillStyle = particle % 2 ? "#a6faff" : "#fff3ad";
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(particleX, particleY - size);
+        ctx.lineTo(particleX + size * 0.65, particleY);
+        ctx.lineTo(particleX, particleY + size);
+        ctx.lineTo(particleX - size * 0.65, particleY);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  drawBench(level) {
+    if (!level.bench) return;
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const x = CONFIG.levelMapOffsetX + level.bench.col * tile;
+    const y = CONFIG.levelMapOffsetY + level.bench.row * tile;
+    ctx.save();
+    ctx.fillStyle = "#101923";
+    ctx.fillRect(x + 4, y + 12, tile - 8, 24);
+    ctx.fillStyle = "#6bdce8";
+    ctx.fillRect(x + 4, y + 12, tile - 8, 4);
+    ctx.fillStyle = "#223b49";
+    ctx.fillRect(x + 8, y + 18, tile - 16, 13);
+    for (let index = 0; index < 3; index++) {
+      ctx.fillStyle = ["#6ef5ff", "#ffcb5b", "#99ffbd"][index];
+      ctx.fillRect(x + 10 + index * 10, y + 21, 6, 6);
+      ctx.fillStyle = "#d9ffff";
+      ctx.fillRect(x + 11 + index * 10, y + 22, 2, 2);
+    }
+    ctx.fillStyle = "#516b78";
+    ctx.fillRect(x + 8, y + 36, 4, 9);
+    ctx.fillRect(x + tile - 12, y + 36, 4, 9);
+    ctx.restore();
+  }
+
+  drawGuardLasers(lasers, now) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    lasers.forEach((laser) => {
+      const elapsed = now - laser.startedAt;
+      if (elapsed < 0 || elapsed > CONFIG.robot.laserDurationMs) return;
+      const fade = 1 - elapsed / CONFIG.robot.laserDurationMs;
+      const fromX = CONFIG.levelMapOffsetX + (laser.from.col + 0.5) * tile;
+      const fromY = CONFIG.levelMapOffsetY + (laser.from.row + 0.5) * tile;
+      const toX = CONFIG.levelMapOffsetX + (laser.to.col + 0.5) * tile;
+      const toY = CONFIG.levelMapOffsetY + (laser.to.row + 0.5) * tile;
+      ctx.save();
+      ctx.globalAlpha = fade;
+      ctx.lineCap = "square";
+      ctx.shadowColor = "#ff1e46";
+      ctx.shadowBlur = 15;
+      ctx.strokeStyle = "#ff294d";
+      ctx.lineWidth = 9;
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#fff2f4";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    });
+  }
+
+  drawTeleportEffect(position, source, now, startedAt) {
+    if (startedAt === null) return;
+    const elapsed = now - startedAt;
+    const progress = Math.min(1, Math.max(0, elapsed / CONFIG.crystalTeleportMs));
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (position.col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + (position.row + 0.5) * tile;
+    const sourceX = CONFIG.levelMapOffsetX + (source.col + 0.5) * tile;
+    const sourceY = CONFIG.levelMapOffsetY + (source.row + 0.85) * tile;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 75);
+
+    ctx.save();
+    const drawBeam = (x, y, alpha) => {
+      if (alpha <= 0.01) return;
+      ctx.globalAlpha = alpha;
+      const beam = ctx.createLinearGradient(x, y - tile * 1.65, x, y + tile * 0.15);
+      beam.addColorStop(0, "rgba(143, 251, 255, 0)");
+      beam.addColorStop(0.46, "rgba(128, 244, 255, 0.2)");
+      beam.addColorStop(0.88, "rgba(220, 255, 255, 0.7)");
+      beam.addColorStop(1, "rgba(102, 220, 255, 0)");
+      ctx.fillStyle = beam;
+      ctx.fillRect(x - tile * 0.28, y - tile * 1.65, tile * 0.56, tile * 1.8);
+      const floorGlow = ctx.createRadialGradient(x, y, 2, x, y, tile * 0.9);
+      floorGlow.addColorStop(0, "rgba(235, 255, 255, 0.86)");
+      floorGlow.addColorStop(0.28, "rgba(81, 225, 255, 0.42)");
+      floorGlow.addColorStop(1, "rgba(70, 199, 255, 0)");
+      ctx.fillStyle = floorGlow;
+      ctx.beginPath();
+      ctx.ellipse(x, y, tile * 0.9, tile * 0.38, 0, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawBeam(sourceX, sourceY, 1 - smoothstep(progress / 0.72));
+    drawBeam(centerX, centerY, 0.55 + pulse * 0.35);
+
+    ctx.globalAlpha = 0.5 + pulse * 0.45;
+    ctx.strokeStyle = "#a9ffff";
+    ctx.shadowColor = "#45ddff";
+    ctx.shadowBlur = 18 + pulse * 10;
+    ctx.lineWidth = 3;
+    for (let ring = 0; ring < 4; ring++) {
+      const radius = tile * (0.24 + progress * (1.5 + ring * 0.19));
+      ctx.beginPath();
+      ctx.ellipse(
+        centerX,
+        centerY + ring * 2,
+        radius,
+        radius * (0.32 + ring * 0.035),
+        progress * Math.PI * (ring % 2 ? -0.5 : 0.5),
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+    for (let particle = 0; particle < 14; particle++) {
+      const angle = now / 145 + particle * (Math.PI * 2 / 14);
+      const radius = tile * (0.38 + 0.2 * Math.sin(now / 180 + particle));
+      const x = centerX + Math.cos(angle) * radius;
+      const y = centerY + Math.sin(angle) * radius * 0.56;
+      const size = particle % 3 === 0 ? 4 : 2.5;
+      ctx.globalAlpha = 0.46 + 0.5 * pulse;
+      ctx.fillStyle = particle % 2 ? "#82edff" : "#fff3b0";
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x + size * 0.7, y);
+      ctx.lineTo(x, y + size);
+      ctx.lineTo(x - size * 0.7, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const activationFlash = Math.max(0, 1 - progress / 0.12) * 0.16;
+    const arrivalFlash = Math.max(0, 1 - Math.abs(progress - 0.93) / 0.07) * 0.24;
+    if (activationFlash + arrivalFlash > 0) {
+      ctx.globalAlpha = activationFlash + arrivalFlash;
+      ctx.fillStyle = "#b9fbff";
+      ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    }
+    ctx.restore();
   }
 
   drawExit(level, game, now) {
@@ -1201,17 +1643,21 @@ export class Renderer {
       const needsLightText = level.goal.type === "freeze-guardian" &&
         (value <= -7 || value >= 7);
       ctx.fillStyle = needsLightText ? "#ffffff" : "#101922";
-      const baseFontSize = Math.max(mobile ? 14 : 10, Math.floor((cellWidth - 6) / 1.8));
-      const fontSize = Math.min(mobile ? 20 : 16, current ? baseFontSize + 1 : baseFontSize);
       const label = value > 0 ? `+${value}` : `${value}`;
-      ctx.font = `bold ${fontSize}px 'Courier New', monospace`;
+      const maxFontSize = Math.floor(barHeight * 0.82);
+      ctx.font = `900 ${maxFontSize}px 'Arial Black', Arial, sans-serif`;
+      const availableTextWidth = cellWidth - 6;
+      const measuredTextWidth = ctx.measureText(label).width;
+      const fontSize = Math.max(
+        9,
+        Math.floor(maxFontSize * Math.min(1, availableTextWidth / measuredTextWidth))
+      );
+      ctx.font = `900 ${fontSize}px 'Arial Black', Arial, sans-serif`;
       ctx.textAlign = "center";
-      if (mobile) {
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = needsLightText ? "#08151c" : "#f4ffff";
-        ctx.strokeText(label, x + (cellWidth - 2) / 2, barY + 26);
-        ctx.lineWidth = 1;
-      }
+      ctx.lineWidth = current ? 3 : 2;
+      ctx.strokeStyle = needsLightText ? "#08151c" : "#f4ffff";
+      ctx.strokeText(label, x + (cellWidth - 2) / 2, barY + 26);
+      ctx.lineWidth = 1;
       ctx.fillText(label, x + (cellWidth - 2) / 2, barY + 26);
     }
 
@@ -1430,7 +1876,8 @@ export class Renderer {
     this.clear();
     this.lastHitboxes = [];
     this.minimapBounds = null;
-    this.drawChargeMeter(level, game, now);
+    if (level.goal.type === "restore-crystal") this.drawCrystalProgress(game, now);
+    else this.drawChargeMeter(level, game, now);
 
     const robots = (level.robots || [level.robot]).map((robot, index) => {
       const robotState = game.robots[index];
@@ -1478,6 +1925,7 @@ export class Renderer {
     for (let row = 0; row < level.rows; row++) {
       for (let col = 0; col < level.cols; col++) {
         const mapCell = level.map[row][col];
+        if (mapCell === " ") continue;
         if (mapCell === "#" || mapCell === "X") this.drawWall(col, row, level.groundType);
         else {
           this.drawFloor(col, row, level.groundType);
@@ -1486,10 +1934,13 @@ export class Renderer {
       }
     }
 
+    this.drawCrystalConduits(level, now);
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt === null) this.drawHeatField(robot, position, now);
     });
-    this.drawExit(level, game, now);
+    if (level.exit) this.drawExit(level, game, now);
+    this.drawBench(level);
+    this.drawCrystal(level, now, game);
     game.cells.forEach((cell) => {
       this.drawButton(cell);
       if (cell.ready) this.drawEnergy(cell, now);
@@ -1503,19 +1954,40 @@ export class Renderer {
       if (robotState.destroyedAt === null) this.drawRobot(robot, position);
       else this.drawShatterEffect(position, robotState.destroyedAt, now);
     });
+    this.drawGuardLasers(game.guardLasers, now);
     this.drawLaser(game.laser, now);
     const characterSize = playerRow >= level.rows - 1
       ? tile
       : Math.round(tile * 1.12);
     const characterInset = (characterSize - tile) / 2;
-    this.drawCharacterSprite(
-      character,
-      CONFIG.levelMapOffsetX + playerCol * tile - characterInset,
-      CONFIG.levelMapOffsetY + playerRow * tile - characterInset,
-      characterSize,
-      game.facing,
-      game.move ? game.stepPhase : 0
-    );
+    if (game.crystalReleasedAt !== null) {
+      const progress = Math.min(1, (now - game.crystalReleasedAt) / CONFIG.crystalTeleportMs);
+      this.drawTeleportEffect(game.playerPos, level.crystal, now, game.crystalReleasedAt);
+      const rise = Math.sin(Math.min(1, progress / 0.62) * Math.PI / 2) * tile * 0.48;
+      const fade = smoothstep((progress - 0.52) / 0.48);
+      const shrinking = smoothstep((progress - 0.38) / 0.62);
+      const transportedSize = Math.round(characterSize * (1 - shrinking * 0.28));
+      ctx.save();
+      ctx.globalAlpha = 1 - fade;
+      this.drawCharacterSprite(
+        character,
+        CONFIG.levelMapOffsetX + playerCol * tile - (transportedSize - tile) / 2,
+        CONFIG.levelMapOffsetY + playerRow * tile - (transportedSize - tile) / 2 - rise,
+        transportedSize,
+        game.facing,
+        0
+      );
+      ctx.restore();
+    } else {
+      this.drawCharacterSprite(
+        character,
+        CONFIG.levelMapOffsetX + playerCol * tile - characterInset,
+        CONFIG.levelMapOffsetY + playerRow * tile - characterInset,
+        characterSize,
+        game.facing,
+        game.move ? game.stepPhase : 0
+      );
+    }
     if (level.goal.type === "freeze-guardian") this.drawIceWeapon(game.playerPos, game.facing);
     this.drawPlayerIndicator(playerCol, playerRow, now);
     this.drawFloatingTexts(game.messages, now);
@@ -1594,11 +2066,13 @@ export class Renderer {
     for (let row = 0; row < level.rows; row++) {
       for (let col = 0; col < level.cols; col++) {
         const mapCell = level.map[row][col];
-        ctx.fillStyle = mapCell === "#" || mapCell === "X"
-          ? CONFIG.colors.wallHighlight
-          : mapCell === "+"
-            ? CONFIG.colors.accent
-            : "#425663";
+        ctx.fillStyle = mapCell === " "
+          ? "#08111a"
+          : mapCell === "#" || mapCell === "X"
+            ? CONFIG.colors.wallHighlight
+            : mapCell === "+" || mapCell === "C"
+              ? CONFIG.colors.accent
+              : "#425663";
         ctx.fillRect(
           mapX + col * cellSize,
           mapY + row * cellSize,
@@ -1629,16 +2103,38 @@ export class Renderer {
       );
     }
 
-    ctx.fillStyle = game.exitUnlocked ? CONFIG.colors.positive : CONFIG.colors.lockedDoor;
-    ctx.fillRect(
-      mapX + level.exit.col * cellSize + 1,
-      mapY + level.exit.row * cellSize + 1,
-      cellSize - 2,
-      cellSize - 2
-    );
+    if (level.exit) {
+      ctx.fillStyle = game.exitUnlocked ? CONFIG.colors.positive : CONFIG.colors.lockedDoor;
+      ctx.fillRect(
+        mapX + level.exit.col * cellSize + 1,
+        mapY + level.exit.row * cellSize + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
+    if (level.crystal) {
+      ctx.fillStyle = "#eaffff";
+      ctx.fillRect(
+        mapX + level.crystal.col * cellSize + 1,
+        mapY + level.crystal.row * cellSize + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
+    if (level.bench) {
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(
+        mapX + level.bench.col * cellSize + 1,
+        mapY + level.bench.row * cellSize + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt !== null) return;
-      ctx.fillStyle = robot.kind === "heater" ? "#ff455f" : CONFIG.colors.negative;
+      ctx.fillStyle = robot.kind === "heater" || robot.kind === "laser-guard"
+        ? "#ff455f"
+        : CONFIG.colors.negative;
       ctx.fillRect(
         mapX + Math.round(position.col * cellSize) + 1,
         mapY + Math.round(position.row * cellSize) + 1,
@@ -1661,12 +2157,23 @@ export class Renderer {
     ctx.fillStyle = "rgba(7, 17, 25, 0.82)";
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.fillStyle = CONFIG.colors.accent;
-    ctx.font = "bold 32px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillText("FASE CONCLUÍDA!", this.canvas.width / 2, 190);
+    const finalVictory = level.goal.type === "restore-crystal";
+    ctx.font = finalVictory
+      ? "bold 25px 'Courier New', monospace"
+      : "bold 32px 'Courier New', monospace";
+    ctx.fillText(
+      finalVictory ? "CRISTAL GEMINI RESGATADO!" : "FASE CONCLUÍDA!",
+      this.canvas.width / 2,
+      190
+    );
     ctx.fillStyle = CONFIG.colors.textPrimary;
     ctx.font = "16px 'Courier New', monospace";
-    ctx.fillText(level.name, this.canvas.width / 2, 230);
+    ctx.fillText(
+      finalVictory ? "Agente e cristal teleportados." : level.name,
+      this.canvas.width / 2,
+      230
+    );
     ctx.fillStyle = CONFIG.colors.amber;
     ctx.fillText(
       hasNextLevel ? "PRÓXIMA FASE ABAIXO • R: REINICIAR" : "R: REINICIAR   •   Esc: menu",

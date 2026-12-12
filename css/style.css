@@ -142,10 +142,12 @@ body {
   padding: 12px 12px 12px 48px;
   border: 2px solid var(--panel-border);
   background: var(--panel-bg);
-  color: var(--text-main);
+  color: #ffffff;
   counter-increment: mission-step;
   font-size: clamp(14px, 3.8vw, 18px);
+  font-weight: 800;
   line-height: 1.4;
+  text-shadow: 0 1px 2px #061018;
 }
 
 .mission-steps li::before {
@@ -294,6 +296,13 @@ body {
   color: #10232e;
 }
 
+.key-status.crystal-ready {
+  border-color: #c8ffe3;
+  background: #55c99a;
+  box-shadow: 0 0 0 2px #23795f, 0 0 10px rgba(117, 255, 192, 0.55);
+  color: #08251d;
+}
+
 .robot-warning {
   border-color: #ff8491;
   background: #8d293b;
@@ -368,11 +377,12 @@ body {
 
 .mission-modal-steps li {
   padding: 10px 12px;
-  border: 2px solid var(--panel-border);
-  background: var(--panel-bg);
-  color: var(--text-main);
-  font-size: clamp(14px, 3.8vw, 18px);
-  line-height: 1.4;
+  border: 2px solid #5b8296;
+  background: #142532;
+  color: #ffffff;
+  font: 800 clamp(15px, 3.8vw, 19px) "Arial Black", Arial, sans-serif;
+  line-height: 1.45;
+  text-shadow: 0 1px 2px #061018;
 }
 
 .game-layout {
@@ -724,6 +734,444 @@ body {
     overflow: hidden;
     font-size: clamp(9px, 1.5vw, 11px);
     line-height: 1.1;
+  }
+}
+
+.console-screen {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(6px, 2vw, 18px);
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 35%, rgba(35, 101, 125, 0.42), rgba(4, 10, 17, 0.97) 70%);
+}
+
+body.console-open {
+  overflow: hidden;
+}
+
+.console-terminal {
+  display: flex;
+  width: min(1080px, 100%);
+  max-height: 100%;
+  flex-direction: column;
+  gap: 12px;
+  overflow: auto;
+  padding: clamp(10px, 2vw, 20px);
+  border: 3px solid #68dff0;
+  background: linear-gradient(145deg, #132737, #09131d 72%);
+  box-shadow: 0 0 36px rgba(67, 218, 246, 0.25), inset 0 0 0 2px #294b5a;
+}
+
+.console-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #b6dce7;
+}
+
+.console-header p,
+.first-person-view > p {
+  color: #77e7f2;
+  font-size: clamp(10px, 1.6vw, 13px);
+  font-weight: bold;
+  letter-spacing: 0.14em;
+}
+
+.console-header h2 {
+  margin-top: 3px;
+  color: #f3fcff;
+  font-size: clamp(18px, 3vw, 28px);
+}
+
+.console-back-button,
+.console-keypad button,
+.console-release-button {
+  border: 2px solid #6ccada;
+  background: #193847;
+  color: #f4fdff;
+  cursor: pointer;
+  font: 900 16px "Arial Black", Arial, sans-serif;
+  touch-action: manipulation;
+}
+
+.console-back-button {
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.console-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: stretch;
+  gap: clamp(10px, 2vw, 20px);
+}
+
+.first-person-view {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.crystal-window {
+  position: relative;
+  min-height: clamp(140px, 34vh, 290px);
+  overflow: hidden;
+  border: 2px solid #31667a;
+  background:
+    radial-gradient(ellipse at 50% 28%, rgba(74, 226, 255, 0.28), transparent 25%),
+    linear-gradient(#101d2a 0 48%, #1a3442 49% 66%, #07121b 67%);
+  perspective: 320px;
+}
+
+.crystal-horizon {
+  position: absolute;
+  right: 8%;
+  bottom: 23%;
+  left: 8%;
+  height: 2px;
+  background: #53cfe0;
+  box-shadow: 0 0 12px #63e9fa;
+}
+
+.crystal-conduit {
+  position: absolute;
+  top: 54%;
+  width: 48%;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #54dff2, #efffff);
+  box-shadow: 0 0 12px #4ad7ee;
+}
+
+.conduit-left {
+  left: 1%;
+  transform: rotate(-24deg);
+  transform-origin: right center;
+}
+
+.conduit-right {
+  right: 1%;
+  transform: scaleX(-1) rotate(-24deg);
+  transform-origin: left center;
+}
+
+.first-person-crystal {
+  position: absolute;
+  z-index: 3;
+  top: 4%;
+  left: 50%;
+  width: clamp(54px, 9vw, 82px);
+  height: clamp(88px, 22vh, 166px);
+  overflow: visible;
+  filter: drop-shadow(0 0 10px rgba(98, 231, 255, 0.8))
+    drop-shadow(0 0 25px rgba(90, 123, 255, 0.48));
+  transform-origin: 50% 55%;
+  transform-style: preserve-3d;
+  animation: crystal-levitate 3s ease-in-out infinite;
+}
+
+.crystal-facet {
+  stroke: rgba(232, 255, 255, 0.72);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.crystal-glint {
+  animation: crystal-glint 2.4s ease-in-out infinite;
+}
+
+.crystal-wires {
+  position: absolute;
+  z-index: 5;
+  top: 59%;
+  right: 22%;
+  bottom: 16%;
+  left: 22%;
+  pointer-events: none;
+}
+
+.crystal-wires span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  height: 100%;
+  border: 1px solid #aaffff;
+  background: linear-gradient(180deg, #94fbff, #28b8dc 55%, #735bff);
+  box-shadow: 0 0 9px rgba(76, 222, 255, 0.9);
+  transform: translateX(-50%) skewX(-14deg);
+}
+
+.crystal-wires span:nth-child(1) { margin-left: -17px; height: 78%; }
+.crystal-wires span:nth-child(2) { margin-left: -6px; height: 100%; }
+.crystal-wires span:nth-child(3) { margin-left: 6px; height: 92%; transform: translateX(-50%) skewX(13deg); }
+.crystal-wires span:nth-child(4) { margin-left: 17px; height: 72%; transform: translateX(-50%) skewX(16deg); }
+
+.crystal-pedestal {
+  position: absolute;
+  z-index: 4;
+  bottom: 18%;
+  left: 50%;
+  width: clamp(96px, 20vw, 164px);
+  height: 23px;
+  transform: translateX(-50%);
+  border: 2px solid #a8fbff;
+  border-radius: 50% 50% 5px 5px / 70% 70% 5px 5px;
+  background: linear-gradient(180deg, #7befff 0 15%, #286b83 22%, #142e43 70%, #081722);
+  box-shadow: 0 0 13px rgba(82, 230, 245, 0.8), inset 0 2px 6px #d4ffff;
+}
+
+.crystal-pedestal::before {
+  position: absolute;
+  inset: 3px 12%;
+  border: 1px solid rgba(201, 255, 255, 0.85);
+  border-radius: 50%;
+  background: linear-gradient(90deg, rgba(102, 239, 255, 0.2), rgba(226, 255, 255, 0.8), rgba(78, 198, 246, 0.22));
+  content: "";
+}
+
+.crystal-pedestal::after {
+  position: absolute;
+  right: 15%;
+  bottom: 3px;
+  left: 15%;
+  height: 3px;
+  background: #b6ffff;
+  box-shadow: 0 0 9px #55e6f2;
+  content: "";
+}
+
+.console-table {
+  position: absolute;
+  z-index: 4;
+  right: -2%;
+  bottom: -3%;
+  left: -2%;
+  display: flex;
+  height: 23%;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 8%;
+  padding-top: 7px;
+  border-top: 4px solid #81eaf3;
+  background: linear-gradient(160deg, #365767, #12232f 55%, #09131c);
+  clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+}
+
+.console-table span {
+  width: 18%;
+  height: 8px;
+  border: 1px solid #a6faff;
+  background: #2bc1dc;
+  box-shadow: 0 0 8px #46e8ff;
+}
+
+.first-person-view > p {
+  text-align: center;
+}
+
+.console-workspace {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.console-progress {
+  color: #e8fcff;
+  font-size: clamp(14px, 2vw, 18px);
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 2px #000000;
+}
+
+.equation-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.equation-field {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 7px 4px;
+  border: 2px solid #385464;
+  background: #0c1923;
+  color: #d7eff5;
+  text-align: center;
+}
+
+.equation-field.active {
+  border-color: #69eff4;
+  background: #173a47;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(87, 231, 245, 0.3);
+}
+
+.equation-field.solved {
+  border-color: #79e7b6;
+  background: #12392f;
+  color: #caffdf;
+}
+
+.equation-field-label {
+  color: #e8faff;
+  font-size: clamp(10px, 1.5vw, 13px);
+  font-weight: 900;
+  text-shadow: 0 1px 2px #000000;
+}
+
+.equation-expression {
+  overflow-wrap: anywhere;
+  color: inherit;
+  font: 900 clamp(13px, 1.8vw, 16px) "Arial Black", Arial, sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px #000000;
+  -webkit-text-stroke: 0.25px currentColor;
+}
+
+.equation-digit {
+  color: #ffffff;
+  font: 900 clamp(25px, 3vw, 30px) "Arial Black", Arial, sans-serif;
+  text-shadow: 0 1px 2px #000000;
+}
+
+.console-answer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 7px 10px;
+  border: 2px solid #4f7787;
+  background: #07131d;
+}
+
+.console-answer > span {
+  color: #b9dbe5;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.console-answer output {
+  min-width: 38px;
+  color: #ffffff;
+  font: 900 28px "Arial Black", Arial, sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #000000;
+}
+
+.console-answer p {
+  grid-column: 1 / -1;
+  min-height: 1.2em;
+  color: #ffda7c;
+  font-size: 12px;
+  text-align: center;
+}
+
+.console-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.console-keypad button {
+  min-height: clamp(34px, 5.5vh, 52px);
+  border-color: #4b889b;
+  background: linear-gradient(#24495a, #142d3b);
+  font-size: clamp(16px, 2.4vh, 22px);
+}
+
+.console-keypad button:active,
+.console-keypad button:focus-visible,
+.console-back-button:focus-visible,
+.console-release-button:focus-visible {
+  outline: 3px solid #fff0a8;
+  outline-offset: 2px;
+}
+
+.console-keypad button[data-action="console-enter"] {
+  border-color: #a4ffdb;
+  background: linear-gradient(#37bd98, #14765f);
+  color: #071c19;
+  font-size: clamp(12px, 1.8vh, 16px);
+}
+
+.console-keypad button[data-action="console-clear"] {
+  color: #ffe2a3;
+  font-size: 13px;
+}
+
+.console-release-button {
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border-color: #fff0a6;
+  background: linear-gradient(#f4c454, #c36e2f);
+  color: #201608;
+  font-size: clamp(14px, 2vw, 20px);
+  box-shadow: 0 0 18px rgba(255, 203, 86, 0.4);
+}
+
+.console-release-button span {
+  font-size: 0.72em;
+}
+
+@keyframes crystal-levitate {
+  0%, 100% { transform: translateX(-50%) translateY(3px) rotateY(-16deg) rotateZ(-1deg); }
+  50% { transform: translateX(-50%) translateY(-4px) rotateY(16deg) rotateZ(1deg); }
+}
+
+@keyframes crystal-glint {
+  0%, 100% { opacity: 0.45; }
+  45%, 60% { opacity: 1; }
+}
+
+@media (max-width: 680px) and (orientation: portrait) {
+  .console-screen {
+    align-items: start;
+  }
+
+  .console-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .crystal-window {
+    min-height: clamp(105px, 19vh, 160px);
+  }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+  .console-screen {
+    padding: 4px;
+  }
+
+  .console-terminal {
+    gap: 6px;
+    padding: 7px;
+  }
+
+  .console-layout {
+    gap: 8px;
+  }
+
+  .crystal-window {
+    min-height: clamp(100px, 34vh, 190px);
+  }
+
+  .console-workspace {
+    gap: 5px;
+  }
+
+  .console-keypad button {
+    min-height: clamp(28px, 6vh, 40px);
   }
 }
 

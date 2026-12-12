@@ -82,6 +82,98 @@
     </section>
   </main>
 
+  <section class="console-screen" id="consoleScreen" role="dialog" aria-modal="true" aria-labelledby="consoleTitle" hidden>
+    <article class="console-terminal">
+      <header class="console-header">
+        <div>
+          <p>ESTAÇÃO GEMINI</p>
+          <h2 id="consoleTitle">Sincronização do cristal</h2>
+        </div>
+        <button class="console-back-button" type="button" data-action="close-console">VOLTAR</button>
+      </header>
+      <div class="console-layout">
+        <section class="first-person-view" aria-label="Visão em primeira pessoa da câmara do cristal">
+          <div class="crystal-window">
+            <div class="crystal-horizon"></div>
+            <div class="crystal-conduit conduit-left"></div>
+            <div class="crystal-conduit conduit-right"></div>
+            <svg class="first-person-crystal" viewBox="0 0 120 186" role="img" aria-label="Cristal Gemini tridimensional">
+              <defs>
+                <linearGradient id="crystalCore" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stop-color="#4bdcff" />
+                  <stop offset=".24" stop-color="#eaffff" />
+                  <stop offset=".48" stop-color="#a7a5ff" />
+                  <stop offset=".72" stop-color="#fff5a9" />
+                  <stop offset="1" stop-color="#31b9e8" />
+                </linearGradient>
+                <linearGradient id="crystalFacetLeft" x1="0" x2="1" y1="0" y2="1">
+                  <stop stop-color="#eaffff" />
+                  <stop offset="1" stop-color="#247ed8" />
+                </linearGradient>
+                <linearGradient id="crystalFacetRight" x1="1" x2="0" y1="0" y2="1">
+                  <stop stop-color="#dfffff" />
+                  <stop offset=".55" stop-color="#797eff" />
+                  <stop offset="1" stop-color="#13518f" />
+                </linearGradient>
+                <radialGradient id="crystalAura">
+                  <stop stop-color="#9fffff" stop-opacity=".8" />
+                  <stop offset="1" stop-color="#57cfff" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <ellipse cx="60" cy="93" rx="56" ry="78" fill="url(#crystalAura)" opacity=".42" />
+              <g>
+                <polygon class="crystal-facet" points="60,5 96,38 112,105 60,181 8,105 24,38" fill="url(#crystalCore)" />
+                <polygon class="crystal-facet" points="60,5 60,53 24,38" fill="#eaffff" />
+                <polygon class="crystal-facet" points="60,5 96,38 60,53" fill="#91dfff" />
+                <polygon class="crystal-facet" points="24,38 60,53 60,119 8,105" fill="url(#crystalFacetLeft)" />
+                <polygon class="crystal-facet" points="60,53 96,38 112,105 60,119" fill="url(#crystalFacetRight)" />
+                <polygon class="crystal-facet" points="8,105 60,119 60,181" fill="#3ec8ed" />
+                <polygon class="crystal-facet" points="60,119 112,105 60,181" fill="#7f7cff" />
+                <path d="M56 14L43 39L52 46L48 109L58 151L58 15Z" fill="#ffffff" opacity=".8" />
+                <path d="M66 58L87 47L98 99L69 111Z" fill="#d9ffff" opacity=".46" />
+                <path class="crystal-glint" d="M29 36L44 43L36 58Z" fill="#ffffff" />
+              </g>
+            </svg>
+            <div class="crystal-wires" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="crystal-pedestal"></div>
+            <div class="console-table">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+          <p>VISUALIZAÇÃO DO CRISTAL GEMINI</p>
+        </section>
+        <section class="console-workspace" aria-label="Painel de equações">
+          <p class="console-progress" id="consoleProgress" aria-live="polite"></p>
+          <div class="equation-fields" id="equationFields"></div>
+          <div class="console-answer">
+            <span id="consolePrompt">RESPOSTA</span>
+            <output id="consoleEntry" aria-live="polite">_</output>
+            <p id="consoleFeedback" aria-live="polite"></p>
+          </div>
+          <div class="console-keypad" id="consoleKeypad" aria-label="Teclado numérico">
+            <button type="button" data-action="console-digit" data-digit="1">1</button>
+            <button type="button" data-action="console-digit" data-digit="2">2</button>
+            <button type="button" data-action="console-digit" data-digit="3">3</button>
+            <button type="button" data-action="console-digit" data-digit="4">4</button>
+            <button type="button" data-action="console-digit" data-digit="5">5</button>
+            <button type="button" data-action="console-digit" data-digit="6">6</button>
+            <button type="button" data-action="console-digit" data-digit="7">7</button>
+            <button type="button" data-action="console-digit" data-digit="8">8</button>
+            <button type="button" data-action="console-digit" data-digit="9">9</button>
+            <button type="button" data-action="console-clear" aria-label="Limpar resposta">CLR</button>
+            <button type="button" data-action="console-digit" data-digit="0">0</button>
+            <button type="button" data-action="console-enter">ENTER</button>
+          </div>
+          <button class="console-release-button" id="activateCrystalButton" type="button" data-action="activate-crystal" hidden>
+            LIBERAR CRISTAL <span>E / AÇÃO</span>
+          </button>
+        </section>
+      </div>
+    </article>
+  </section>
+
   <div class="mission-modal" id="missionModal" role="dialog" aria-modal="true" aria-labelledby="missionModalTitle" hidden>
     <article class="mission-modal-card">
       <h2 id="missionModalTitle">Missão 1: Infiltração</h2>

@@ -24,7 +24,7 @@ export const LEVELS = [
     goal: { type: "key", targetCharge: 10 },
     mission: {
       title: "Missão 1: Infiltração",
-      summary: "Some EXATAMENTE 10 PONTOS NA BARRA",
+      summary: "SOME EXATAMENTE 10 PONTOS NA BARRA",
       steps: [
         "Aperte o botão vermelho (letra \"E\" ou botão \"Ação\") para liberar uma energia;",
         "Junte energias que resultam no valor de soma 10;",
@@ -139,6 +139,70 @@ export const LEVELS = [
         heatRadius: 2,
         stationary: true,
         route: [{ col: 6, row: 4 }]
+      }
+    ]
+  },
+  {
+    id: 3,
+    name: "Fase 3: Câmara do Cristal",
+    groundType: "hex_lab",
+    cols: 13,
+    rows: 10,
+    map: [
+      "      C      ",
+      "     #.#     ",
+      "    #.B.#    ",
+      "   #.....#   ",
+      "  #.......#  ",
+      " #.........# ",
+      "#...........#",
+      " #.........# ",
+      "  #.......#  ",
+      "   ###.###   "
+    ],
+    spawn: { col: 3, row: 8 },
+    initialCharge: 0,
+    goal: { type: "restore-crystal" },
+    mission: {
+      title: "Missão 3: Resgate do Cristal",
+      summary: "RESOLVA AS TRÊS EQUAÇÕES E LIBERE O CRISTAL GEMINI",
+      steps: [
+        "Desvie dos robôs sentinelas e de seus feixes de laser;",
+        "Aproxime-se da bancada junto ao cristal e pressione E ou Ação;",
+        "Resolva as três equações usando o teclado numérico da bancada;",
+        "Com todos os dígitos liberados, pressione E ou Ação para resgatar o cristal."
+      ]
+    },
+    cells: [],
+    crystal: { col: 6, row: 0 },
+    bench: { col: 6, row: 2 },
+    robots: [
+      {
+        id: "sentinel-left",
+        kind: "laser-guard",
+        value: 0,
+        facing: "right",
+        laserRange: 8,
+        stationary: true,
+        route: [{ col: 3, row: 5 }]
+      },
+      {
+        id: "sentinel-right",
+        kind: "laser-guard",
+        value: 0,
+        facing: "left",
+        laserRange: 8,
+        stationary: true,
+        route: [{ col: 9, row: 5 }]
+      },
+      {
+        id: "sentinel-center",
+        kind: "laser-guard",
+        value: 0,
+        facing: "down",
+        laserRange: 8,
+        stationary: true,
+        route: [{ col: 6, row: 3 }]
       }
     ]
   }
