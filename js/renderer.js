@@ -1,5 +1,13 @@
 import { CONFIG } from "./config.js";
 
+const TEMPERATURE_COLORS = [
+  "#164f92", "#1c61a5", "#2474b8", "#2c87c9", "#3b9bd7",
+  "#52adde", "#6abfe8", "#83cff0", "#a0ddf6", "#c5eafb",
+  "#76858d",
+  "#ffe0e0", "#ffc5c5", "#ffa9aa", "#ff8c91", "#f97580",
+  "#ed596b", "#da4056", "#c92e49", "#b5233c", "#961b35"
+];
+
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas;
@@ -557,11 +565,22 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawFloor(col, row) {
+  drawFloor(col, row, groundType) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + col * tile;
     const y = CONFIG.levelMapOffsetY + row * tile;
+    if (groundType === "oval_cavern") {
+      ctx.fillStyle = "#087f85";
+      ctx.fillRect(x, y, tile, tile);
+      ctx.fillStyle = (row + col) % 2 === 0 ? "rgba(40, 190, 174, 0.16)" : "rgba(0, 76, 80, 0.12)";
+      ctx.fillRect(x + 7, y + 9, 4, 3);
+      ctx.fillRect(x + 32, y + 34, 6, 3);
+      ctx.strokeStyle = "rgba(0, 32, 37, 0.16)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, tile, tile);
+      return;
+    }
     const margin = Math.floor(tile / 8);
     ctx.fillStyle = (row + col) % 2 === 0 ? CONFIG.colors.floorLight : CONFIG.colors.floorDark;
     ctx.fillRect(x, y, tile, tile);
@@ -576,11 +595,29 @@ export class Renderer {
     ctx.strokeRect(x, y, tile, tile);
   }
 
-  drawWall(col, row) {
+  drawWall(col, row, groundType) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + col * tile;
     const y = CONFIG.levelMapOffsetY + row * tile;
+    if (groundType === "oval_cavern") {
+      ctx.fillStyle = "#111a1d";
+      ctx.fillRect(x, y, tile, tile);
+      ctx.fillStyle = "#d4d7d3";
+      ctx.fillRect(x + 3, y + 3, tile - 6, tile - 6);
+      ctx.fillStyle = "#9ca4a2";
+      ctx.fillRect(x + 3, y + 22, tile - 6, 4);
+      ctx.fillRect(x + 22, y + 4, 4, 18);
+      ctx.fillRect(x + 10, y + 27, 4, 16);
+      ctx.fillStyle = "#f0f0e9";
+      ctx.fillRect(x + 5, y + 5, 15, 3);
+      ctx.fillRect(x + 28, y + 29, 13, 3);
+      ctx.strokeStyle = "#111a1d";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+      ctx.lineWidth = 1;
+      return;
+    }
     ctx.fillStyle = CONFIG.colors.wall;
     ctx.fillRect(x, y, tile, tile);
     ctx.fillStyle = CONFIG.colors.wallHighlight;
@@ -597,6 +634,11 @@ export class Renderer {
   }
 
   drawEnergy(item, now) {
+    if (item.value < 0) {
+      this.drawColdCapsule(item, now);
+      return;
+    }
+
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + item.col * tile;
@@ -675,11 +717,84 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawColdCapsule(item, now) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const x = CONFIG.levelMapOffsetX + item.col * tile;
+    const y = CONFIG.levelMapOffsetY + item.row * tile;
+    const centerX = x + tile / 2;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 260);
+    ctx.save();
+    const auraRadius = 13 + pulse * 4;
+    const aura = ctx.createRadialGradient(centerX, y + 33, 3, centerX, y + 33, auraRadius);
+    aura.addColorStop(0, "rgba(137, 240, 255, 0.4)");
+    aura.addColorStop(0.62, "rgba(105, 223, 250, 0.22)");
+    aura.addColorStop(1, "rgba(105, 223, 250, 0)");
+    ctx.globalAlpha = 0.82 + pulse * 0.18;
+    ctx.fillStyle = aura;
+    ctx.fillRect(centerX - auraRadius, y + 33 - auraRadius, auraRadius * 2, auraRadius * 2);
+    ctx.globalAlpha = 0.22 + pulse * 0.28;
+    ctx.shadowColor = "#8ff2ff";
+    ctx.shadowBlur = 7 + pulse * 9;
+    ctx.strokeStyle = pulse > 0.5 ? "#d9fbff" : "#72dff4";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(centerX - 12, y + 18, 24, 29);
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 0.72 + pulse * 0.28;
+    ctx.fillStyle = "#10202a";
+    ctx.fillRect(x + 5, y + 1, tile - 10, 18);
+    ctx.strokeStyle = pulse > 0.5 ? "#c9fbff" : "#6bd9f2";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 5, y + 1, tile - 10, 18);
+    ctx.fillStyle = "#effaff";
+    ctx.font = "bold 15px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(`${item.value}`, centerX, y + 15);
+    ctx.fillStyle = "#082a39";
+    ctx.fillRect(centerX - 5, y + 19, 10, 3);
+    ctx.fillRect(centerX - 8, y + 22, 16, 3);
+    ctx.fillRect(centerX - 10, y + 25, 20, 15);
+    ctx.fillRect(centerX - 8, y + 40, 16, 4);
+    ctx.fillRect(centerX - 5, y + 44, 10, 2);
+    ctx.fillStyle = "#247f9c";
+    ctx.fillRect(centerX - 5, y + 20, 10, 3);
+    ctx.fillRect(centerX - 7, y + 23, 14, 3);
+    ctx.fillRect(centerX - 9, y + 26, 18, 13);
+    ctx.fillRect(centerX - 7, y + 39, 14, 4);
+    ctx.fillStyle = "#c8f8ff";
+    ctx.fillRect(centerX - 5, y + 24, 10, 17);
+    ctx.fillStyle = "#1a6078";
+    ctx.fillRect(centerX - 3, y + 28, 7, 10);
+    ctx.fillStyle = pulse > 0.5 ? "#71efff" : "#35bcd9";
+    ctx.fillRect(centerX - 2, y + 30, 5, 6);
+    ctx.fillStyle = "#f1ffff";
+    ctx.fillRect(centerX - 4, y + 21, 8, 2);
+    ctx.fillRect(centerX - 4, y + 41, 8, 2);
+    ctx.fillRect(centerX - 1, y + 30, 2, 6);
+    ctx.fillRect(centerX - 3, y + 32, 6, 2);
+    ctx.restore();
+  }
+
   drawChargingCell(cell, now) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + cell.col * tile;
     const y = CONFIG.levelMapOffsetY + cell.row * tile;
+    if (cell.respawnAt === null) {
+      ctx.fillStyle = "#153744";
+      ctx.fillRect(x + 8, y + 11, 32, 27);
+      ctx.strokeStyle = "#62808a";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 8, y + 11, 32, 27);
+      ctx.fillStyle = "#8ea6ab";
+      ctx.fillRect(x + 14, y + 17, 20, 3);
+      ctx.fillRect(x + 18, y + 23, 12, 3);
+      ctx.font = "bold 8px 'Courier New', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("ESGOTADA", x + tile / 2, y + 47);
+      ctx.lineWidth = 1;
+      return;
+    }
     const seconds = Math.max(0, Math.ceil((cell.respawnAt - now) / 1000));
     ctx.fillStyle = "#1b2b35";
     ctx.fillRect(x + 9, y + 8, 30, 30);
@@ -762,30 +877,36 @@ export class Renderer {
     const screenY = Math.round(CONFIG.levelMapOffsetY + position.row * tile);
     const scale = tile / 64;
     const img = this.assets.images.get("robot");
+    const isThermalRobot = robot.kind === "heater" || robot.kind === "guardian";
+    const armor = isThermalRobot ? "#a83246" : "#748b99";
+    const armorLight = isThermalRobot ? "#f06a7a" : "#a9bdc7";
+    const armorDark = isThermalRobot ? "#5d2635" : "#263f4c";
     ctx.save();
     ctx.translate(screenX, screenY);
     ctx.scale(scale, scale);
     const x = 0;
     const y = 0;
     if (img) {
+      if (isThermalRobot) ctx.filter = "sepia(1) saturate(8) hue-rotate(300deg)";
       ctx.drawImage(img, x + 8, y + 5, 48, 52);
+      ctx.filter = "none";
     } else {
       ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
       ctx.fillRect(x + 14, y + 58, 36, 3);
 
-      ctx.fillStyle = "#748b99";
+      ctx.fillStyle = armor;
       ctx.fillRect(x + 30, y + 6, 4, 8);
       ctx.fillStyle = CONFIG.colors.amber;
       ctx.fillRect(x + 27, y + 4, 10, 4);
-      ctx.fillStyle = "#273c48";
+      ctx.fillStyle = armorDark;
       ctx.fillRect(x + 14, y + 13, 36, 20);
-      ctx.fillStyle = "#a9bdc7";
+      ctx.fillStyle = armorLight;
       ctx.fillRect(x + 18, y + 13, 28, 4);
-      ctx.fillStyle = "#748b99";
+      ctx.fillStyle = armor;
       ctx.fillRect(x + 17, y + 17, 30, 13);
       ctx.fillStyle = "#10232e";
       ctx.fillRect(x + 20, y + 19, 24, 10);
-      ctx.fillStyle = "#263f4c";
+      ctx.fillStyle = armorDark;
       ctx.fillRect(x + 10, y + 19, 5, 9);
       ctx.fillRect(x + 49, y + 19, 5, 9);
       ctx.fillStyle = CONFIG.colors.negative;
@@ -802,11 +923,11 @@ export class Renderer {
 
       ctx.fillStyle = "#607986";
       ctx.fillRect(x + 28, y + 33, 8, 4);
-      ctx.fillStyle = "#8299a5";
+      ctx.fillStyle = armorLight;
       ctx.fillRect(x + 18, y + 36, 28, 17);
-      ctx.fillStyle = "#b5c6ce";
+      ctx.fillStyle = isThermalRobot ? "#ffacb7" : "#b5c6ce";
       ctx.fillRect(x + 21, y + 36, 22, 3);
-      ctx.fillStyle = "#243d49";
+      ctx.fillStyle = armorDark;
       ctx.fillRect(x + 23, y + 41, 18, 8);
       ctx.fillStyle = CONFIG.colors.accent;
       ctx.fillRect(x + 29, y + 43, 6, 4);
@@ -820,7 +941,7 @@ export class Renderer {
       ctx.fillStyle = "#536c79";
       ctx.fillRect(x + 9, y + 44, 7, 8);
       ctx.fillRect(x + 48, y + 44, 7, 8);
-      ctx.fillStyle = "#263d49";
+      ctx.fillStyle = armorDark;
       ctx.fillRect(x + 7, y + 51, 10, 4);
       ctx.fillRect(x + 47, y + 51, 10, 4);
 
@@ -831,7 +952,7 @@ export class Renderer {
       ctx.fillRect(x + 19, y + 56, 12, 4);
       ctx.fillRect(x + 33, y + 56, 12, 4);
     }
-    ctx.fillStyle = CONFIG.colors.robotBadge;
+    ctx.fillStyle = isThermalRobot ? "#a91e37" : CONFIG.colors.robotBadge;
     ctx.fillRect(17, 39, 30, 13);
     ctx.strokeStyle = "#ffe4e7";
     ctx.lineWidth = 2;
@@ -839,7 +960,44 @@ export class Renderer {
     ctx.fillStyle = CONFIG.colors.negative;
     ctx.font = "bold 12px 'Courier New', monospace";
     ctx.textAlign = "center";
-    ctx.fillText(`${robot.value}`, 32, 49);
+    ctx.fillText(`${robot.value > 0 ? "+" : ""}${robot.value}`, 32, 49);
+    ctx.restore();
+  }
+
+  drawHeatField(robot, position, now) {
+    const radius = robot.heatRadius || 0;
+    if (radius === 0) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerCol = Math.round(position.col);
+    const centerRow = Math.round(position.row);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 170);
+    ctx.save();
+    for (let rowOffset = -radius; rowOffset <= radius; rowOffset++) {
+      for (let colOffset = -radius; colOffset <= radius; colOffset++) {
+        const distance = Math.abs(colOffset) + Math.abs(rowOffset);
+        if (distance > radius) continue;
+        const col = centerCol + colOffset;
+        const row = centerRow + rowOffset;
+        const x = CONFIG.levelMapOffsetX + col * tile;
+        const y = CONFIG.levelMapOffsetY + row * tile;
+        const strength = (radius + 1 - distance) / (radius + 1);
+        ctx.globalAlpha = 0.2 + strength * 0.22 + pulse * 0.08;
+        ctx.fillStyle = distance === 0 ? "#ff8b38" : "#e34a2d";
+        ctx.fillRect(x + 3, y + 3, tile - 6, tile - 6);
+        ctx.globalAlpha = 0.22 + strength * 0.2 + pulse * 0.08;
+        ctx.fillStyle = distance === 0 ? "#ffe09a" : "#ff9a4f";
+        if (colOffset === 0) {
+          ctx.fillRect(x + 18, y + 4, 12, tile - 8);
+        } else {
+          ctx.fillRect(x + 4, y + 18, tile - 8, 12);
+        }
+        ctx.globalAlpha = 0.45 + pulse * 0.3;
+        ctx.fillStyle = "#ffe4a3";
+        ctx.fillRect(x + (col * 7 + row * 3) % 31 + 8, y + 11, 3, 3);
+      }
+    }
     ctx.restore();
   }
 
@@ -892,7 +1050,15 @@ export class Renderer {
     const tile = CONFIG.tileSize;
     const x = CONFIG.levelMapOffsetX + level.exit.col * tile;
     const y = CONFIG.levelMapOffsetY + level.exit.row * tile;
-    const unlocked = game.hasKey;
+    const unlocked = game.exitUnlocked;
+    if (unlocked && level.goal.type === "freeze-guardian") {
+      const blinkOn = Math.floor(now / CONFIG.goalBlinkIntervalMs) % 2 === 0;
+      ctx.save();
+      ctx.globalAlpha = blinkOn ? 1 : 0.25;
+      this.drawPortal(level.exit.col, level.exit.row);
+      ctx.restore();
+      return;
+    }
     const blinkOn = Math.floor(now / CONFIG.goalBlinkIntervalMs) % 2 === 0;
     ctx.save();
     if (unlocked) ctx.globalAlpha = blinkOn ? 1 : 0.25;
@@ -935,10 +1101,11 @@ export class Renderer {
     const { min, max } = level.numberLine;
     const mobile = this.canvas.clientWidth > 0 &&
       this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint;
-    const cellWidth = 44;
-    const barX = 12;
-    const barY = 42;
-    const barHeight = 36;
+    const valueCount = max - min + 1;
+    const cellWidth = Math.floor(Math.min(44, (this.canvas.width - 24) / valueCount));
+    const barX = Math.floor((this.canvas.width - cellWidth * valueCount) / 2);
+    const barY = 60;
+    const barHeight = 32;
     const cellCenter = (value) => barX + (value - min) * cellWidth + cellWidth / 2;
     const animation = game.chargeAnimation;
     let indicator = game.charge;
@@ -947,12 +1114,13 @@ export class Renderer {
       const progress = Math.max(0, (now - animation.startedAt) / CONFIG.chargeAnimationMs);
       if (animation.reflected > 0) {
         const bouncePoint = 0.62;
+        const boundary = animation.reflectedAt === null ? max : animation.reflectedAt;
         if (progress < bouncePoint) {
           const part = progress / bouncePoint;
-          indicator = animation.from + (max - animation.from) * part;
+          indicator = animation.from + (boundary - animation.from) * part;
         } else {
           const part = (progress - bouncePoint) / (1 - bouncePoint);
-          indicator = max + (animation.value - max) * part;
+          indicator = boundary + (animation.value - boundary) * part;
         }
       } else {
         indicator = animation.from + (animation.value - animation.from) * progress;
@@ -965,17 +1133,23 @@ export class Renderer {
       ctx.fillStyle = CONFIG.colors.accent;
       ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
-      ctx.fillText("ENERGIA DA SUA BATERIA:", this.canvas.width / 2, 13);
+      ctx.fillText(
+        level.goal.type === "key" ? "ENERGIA DA SUA BATERIA:" : "TEMPERATURA DA CÂMARA:",
+        this.canvas.width / 2,
+        13
+      );
     }
 
     for (let value = min; value <= max; value++) {
       const index = value - min;
       const x = barX + index * cellWidth;
       const current = value === game.charge;
-      ctx.fillStyle = CONFIG.colors.numberLine[index];
+      ctx.fillStyle = level.goal.type === "freeze-guardian"
+        ? TEMPERATURE_COLORS[value - min]
+        : CONFIG.colors.numberLine[index];
       ctx.fillRect(x, barY, cellWidth - 2, barHeight);
-      if (value === max) {
-        ctx.strokeStyle = CONFIG.colors.amber;
+      if (value === level.goal.targetCharge) {
+        ctx.strokeStyle = level.goal.type === "key" ? CONFIG.colors.amber : "#8ff2ff";
         ctx.lineWidth = 4;
         ctx.strokeRect(x + 1, barY + 1, cellWidth - 4, barHeight - 2);
       }
@@ -993,27 +1167,37 @@ export class Renderer {
         ctx.strokeRect(x + 5, barY + 5, cellWidth - 12, barHeight - 10);
       }
       ctx.lineWidth = 1;
-      ctx.fillStyle = value === 0 || current ? "#0e1a22" : "#101922";
-      const fontSize = mobile ? (current ? 22 : 20) : (current ? 16 : 14);
+      const needsLightText = level.goal.type === "freeze-guardian" &&
+        (value <= -7 || value >= 7);
+      ctx.fillStyle = needsLightText ? "#ffffff" : "#101922";
+      const baseFontSize = Math.max(10, Math.floor((cellWidth - 6) / 1.8));
+      const fontSize = Math.min(mobile ? 20 : 16, current ? baseFontSize + 2 : baseFontSize);
       ctx.font = `bold ${fontSize}px 'Courier New', monospace`;
       ctx.textAlign = "center";
       ctx.fillText(value > 0 ? `+${value}` : `${value}`, x + (cellWidth - 2) / 2, barY + 26);
     }
 
-    const keyX = cellCenter(max);
-    ctx.fillStyle = CONFIG.colors.amber;
-    ctx.fillRect(keyX - 7, barY + 5, 8, 8);
-    ctx.fillRect(keyX - 5, barY + 7, 4, 4);
-    ctx.fillStyle = "#17232d";
-    ctx.fillRect(keyX - 4, barY + 8, 2, 2);
-    ctx.fillStyle = CONFIG.colors.amber;
-    ctx.fillRect(keyX + 1, barY + 7, 12, 3);
-    ctx.fillRect(keyX + 8, barY + 10, 3, 4);
-    ctx.fillRect(keyX + 4, barY + 10, 3, 3);
-    ctx.fillStyle = CONFIG.colors.amber;
-    ctx.font = `bold ${mobile ? 11 : 8}px 'Courier New', monospace`;
-    ctx.textAlign = "center";
-    ctx.fillText("CHAVE", keyX + 1, barY + 34);
+    const targetX = cellCenter(level.goal.targetCharge);
+    const targetIconY = barY - 14;
+    if (level.goal.type === "key") {
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(targetX - 7, targetIconY + 2, 8, 8);
+      ctx.fillRect(targetX - 5, targetIconY + 4, 4, 4);
+      ctx.fillStyle = "#17232d";
+      ctx.fillRect(targetX - 4, targetIconY + 5, 2, 2);
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(targetX + 1, targetIconY + 4, 12, 3);
+      ctx.fillRect(targetX + 8, targetIconY + 7, 3, 4);
+      ctx.fillRect(targetX + 4, targetIconY + 7, 3, 3);
+    } else {
+      ctx.fillStyle = "#d9ffff";
+      ctx.fillRect(targetX - 1, targetIconY, 3, 14);
+      ctx.fillRect(targetX - 7, targetIconY + 5, 15, 3);
+      ctx.fillRect(targetX - 5, targetIconY + 2, 3, 3);
+      ctx.fillRect(targetX + 3, targetIconY + 9, 3, 3);
+      ctx.fillRect(targetX + 3, targetIconY + 2, 3, 3);
+      ctx.fillRect(targetX - 5, targetIconY + 9, 3, 3);
+    }
 
     const pointerX = Math.round(cellCenter(Math.max(min, Math.min(max, indicator))));
     const chargeX = Math.round(cellCenter(Math.max(min, Math.min(max, game.charge))));
@@ -1021,22 +1205,35 @@ export class Renderer {
     const badgeWidth = mobile ? 56 : 46;
     const badgeHeight = mobile ? 21 : 18;
     const badgeY = mobile ? 14 : 18;
+    const chargeColor = level.goal.type === "freeze-guardian"
+      ? game.charge < 0
+        ? "#65dff5"
+        : game.charge > 0
+          ? "#ff6878"
+          : "#a9c1c8"
+      : game.charge < 0
+        ? CONFIG.colors.negative
+        : CONFIG.colors.positive;
     ctx.fillStyle = "#09141c";
     ctx.fillRect(chargeX - badgeWidth / 2, badgeY, badgeWidth, badgeHeight);
-    ctx.strokeStyle = game.charge < 0 ? CONFIG.colors.negative : CONFIG.colors.positive;
+    ctx.strokeStyle = chargeColor;
     ctx.lineWidth = mobile ? 3 : 2;
     ctx.strokeRect(chargeX - badgeWidth / 2 + 1, badgeY + 1, badgeWidth - 2, badgeHeight - 2);
-    ctx.fillStyle = game.charge < 0 ? "#ff9aa5" : "#c5ffe5";
+    ctx.fillStyle = level.goal.type === "freeze-guardian"
+      ? game.charge < 0 ? "#c8f2ff" : game.charge > 0 ? "#ffd6d8" : "#effaff"
+      : game.charge < 0 ? "#ff9aa5" : "#c5ffe5";
     ctx.font = `bold ${mobile ? 21 : 16}px 'Courier New', monospace`;
     ctx.textAlign = "center";
     ctx.fillText(chargeText, chargeX, badgeY + (mobile ? 16 : 15));
     ctx.lineWidth = 1;
 
-    ctx.fillStyle = "#eaffff";
-    ctx.fillRect(pointerX - 2, 36, 4, 4);
-    ctx.fillRect(pointerX - 5, 39, 10, 3);
-    ctx.fillStyle = CONFIG.colors.accent;
-    ctx.fillRect(pointerX - 8, 41, 16, 3);
+    if (Math.floor(now / 500) % 2 === 0) {
+      ctx.fillStyle = "#eaffff";
+      ctx.fillRect(pointerX - 2, 36, 4, 4);
+      ctx.fillRect(pointerX - 5, 39, 10, 3);
+      ctx.fillStyle = CONFIG.colors.accent;
+      ctx.fillRect(pointerX - 8, 41, 16, 3);
+    }
 
     if (game.chargeFeedback && now - game.chargeFeedback.createdAt < CONFIG.messageDurationMs) {
       ctx.fillStyle = game.chargeFeedback.tone === "warn"
@@ -1050,7 +1247,146 @@ export class Renderer {
     }
   }
 
-  drawLevel(level, character, game, screen, now) {
+  drawLaser(laser, now) {
+    if (!laser) return;
+    const elapsed = now - laser.startedAt;
+    if (elapsed < 0 || elapsed > 240) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const fade = 1 - elapsed / 240;
+    const fromX = CONFIG.levelMapOffsetX + (laser.from.col + 0.5) * tile;
+    const fromY = CONFIG.levelMapOffsetY + (laser.from.row + 0.5) * tile;
+    const toX = CONFIG.levelMapOffsetX + (laser.to.col + 0.5) * tile;
+    const toY = CONFIG.levelMapOffsetY + (laser.to.row + 0.5) * tile;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.lineCap = "square";
+    ctx.shadowColor = "#8ff2ff";
+    ctx.shadowBlur = 16;
+    ctx.strokeStyle = "#35d9ff";
+    ctx.lineWidth = 10;
+    ctx.beginPath();
+    ctx.moveTo(fromX, fromY);
+    ctx.lineTo(toX, toY);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#efffff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  drawIceWeapon(position, facing) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const angle = {
+      right: 0,
+      down: Math.PI / 2,
+      left: Math.PI,
+      up: -Math.PI / 2
+    }[facing];
+    ctx.save();
+    ctx.translate(
+      CONFIG.levelMapOffsetX + (position.col + 0.5) * tile,
+      CONFIG.levelMapOffsetY + (position.row + 0.5) * tile
+    );
+    ctx.rotate(angle);
+    ctx.shadowColor = "#48dfff";
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = "#071b2b";
+    ctx.fillRect(3, -7, 25, 14);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#385b6c";
+    ctx.fillRect(5, -9, 17, 3);
+    ctx.fillStyle = "#b8f6ff";
+    ctx.fillRect(9, -8, 10, 2);
+    ctx.fillStyle = "#12627e";
+    ctx.fillRect(5, -4, 20, 8);
+    ctx.fillStyle = "#54e2f5";
+    ctx.fillRect(11, -3, 8, 6);
+    ctx.fillStyle = "#eaffff";
+    ctx.fillRect(13, -2, 4, 4);
+    ctx.fillStyle = "#0d3348";
+    ctx.fillRect(24, -4, 12, 8);
+    ctx.fillStyle = "#2aaac7";
+    ctx.fillRect(27, -3, 8, 6);
+    ctx.fillStyle = "#efffff";
+    ctx.fillRect(34, -5, 4, 10);
+    ctx.fillStyle = "#73ecff";
+    ctx.fillRect(35, -2, 3, 4);
+    ctx.fillStyle = "#102a3a";
+    ctx.fillRect(8, 6, 9, 8);
+    ctx.fillStyle = "#7996a3";
+    ctx.fillRect(9, 7, 6, 5);
+    ctx.fillStyle = "#ffcf63";
+    ctx.fillRect(21, -5, 2, 2);
+    ctx.restore();
+  }
+
+  drawPlayerIndicator(col, row, now) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (col + 0.5) * tile;
+    const bob = Math.round(Math.sin(now / 180) * 2);
+    const arrowY = CONFIG.levelMapOffsetY + row * tile - 23 + bob;
+    ctx.save();
+    ctx.globalAlpha = Math.floor(now / 320) % 2 === 0 ? 1 : 0.4;
+    ctx.fillStyle = "#07131c";
+    ctx.fillRect(centerX - 3, arrowY, 6, 8);
+    ctx.fillRect(centerX - 9, arrowY + 6, 18, 4);
+    ctx.fillRect(centerX - 7, arrowY + 10, 14, 4);
+    ctx.fillRect(centerX - 5, arrowY + 14, 10, 3);
+    ctx.fillRect(centerX - 2, arrowY + 17, 4, 2);
+    ctx.fillStyle = "#ffcf63";
+    ctx.fillRect(centerX - 1, arrowY + 1, 2, 6);
+    ctx.fillRect(centerX - 7, arrowY + 7, 14, 2);
+    ctx.fillRect(centerX - 5, arrowY + 9, 10, 4);
+    ctx.fillRect(centerX - 3, arrowY + 13, 6, 3);
+    ctx.fillRect(centerX - 1, arrowY + 16, 2, 2);
+    ctx.restore();
+  }
+
+  drawShatterEffect(position, destroyedAt, now) {
+    const elapsed = now - destroyedAt;
+    if (elapsed < 0 || elapsed > 700) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (position.col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + (position.row + 0.5) * tile;
+    const progress = elapsed / 700;
+    ctx.save();
+    ctx.globalAlpha = 1 - progress;
+    if (progress < 0.18) {
+      ctx.strokeStyle = "#d9ffff";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(centerX - 20, centerY - 23, 40, 42);
+      ctx.fillStyle = "rgba(82, 206, 232, 0.35)";
+      ctx.fillRect(centerX - 20, centerY - 23, 40, 42);
+    } else {
+      const shards = [
+        [-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]
+      ];
+      const distance = 8 + progress * 26;
+      shards.forEach(([dx, dy], index) => {
+        const x = centerX + dx * distance;
+        const y = centerY + dy * distance + progress * progress * 12;
+        ctx.fillStyle = index % 2 ? "#65dff5" : "#eaffff";
+        ctx.beginPath();
+        ctx.moveTo(x, y - 5);
+        ctx.lineTo(x + 4, y);
+        ctx.lineTo(x, y + 5);
+        ctx.lineTo(x - 4, y);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+    ctx.restore();
+  }
+
+  drawLevel(level, character, game, screen, now, hasNextLevel = false) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     this.clear();
@@ -1058,16 +1394,20 @@ export class Renderer {
     this.minimapBounds = null;
     this.drawChargeMeter(level, game, now);
 
-    let robot = level.robot.route[game.robotRouteIndex];
-    if (game.robotMove) {
-      const progress = Math.min(1, Math.max(0,
-        (now - game.robotMove.startedAt) / CONFIG.robot.moveDurationMs));
-      const eased = progress * progress * (3 - 2 * progress);
-      robot = {
-        col: game.robotMove.from.col + (game.robotMove.to.col - game.robotMove.from.col) * eased,
-        row: game.robotMove.from.row + (game.robotMove.to.row - game.robotMove.from.row) * eased
-      };
-    }
+    const robots = (level.robots || [level.robot]).map((robot, index) => {
+      const robotState = game.robots[index];
+      let position = robot.route[robotState.routeIndex];
+      if (robotState.move) {
+        const progress = Math.min(1, Math.max(0,
+          (now - robotState.move.startedAt) / CONFIG.robot.moveDurationMs));
+        const eased = progress * progress * (3 - 2 * progress);
+        position = {
+          col: robotState.move.from.col + (robotState.move.to.col - robotState.move.from.col) * eased,
+          row: robotState.move.from.row + (robotState.move.to.row - robotState.move.from.row) * eased
+        };
+      }
+      return { robot, position, state: robotState };
+    });
 
     let playerCol = game.playerPos.col;
     let playerRow = game.playerPos.row;
@@ -1101,14 +1441,17 @@ export class Renderer {
     for (let row = 0; row < level.rows; row++) {
       for (let col = 0; col < level.cols; col++) {
         const mapCell = level.map[row][col];
-        if (mapCell === "#") this.drawWall(col, row);
+        if (mapCell === "#" || mapCell === "X") this.drawWall(col, row, level.groundType);
         else {
-          this.drawFloor(col, row);
+          this.drawFloor(col, row, level.groundType);
           if (mapCell === "+") this.drawPortal(col, row);
         }
       }
     }
 
+    robots.forEach(({ robot, position, state: robotState }) => {
+      if (robotState.destroyedAt === null) this.drawHeatField(robot, position, now);
+    });
     this.drawExit(level, game, now);
     game.cells.forEach((cell) => {
       this.drawButton(cell);
@@ -1116,9 +1459,17 @@ export class Renderer {
       else this.drawChargingCell(cell, now);
     });
 
-    if (game.keySpawned && !game.hasKey) this.drawKey(level.key.col, level.key.row, now);
-    this.drawRobot(level.robot, robot);
-    const characterSize = Math.round(tile * 1.12);
+    if (level.goal.type === "key" && game.keySpawned && !game.hasKey) {
+      this.drawKey(level.key.col, level.key.row, now);
+    }
+    robots.forEach(({ robot, position, state: robotState }) => {
+      if (robotState.destroyedAt === null) this.drawRobot(robot, position);
+      else this.drawShatterEffect(position, robotState.destroyedAt, now);
+    });
+    this.drawLaser(game.laser, now);
+    const characterSize = playerRow >= level.rows - 1
+      ? tile
+      : Math.round(tile * 1.12);
     const characterInset = (characterSize - tile) / 2;
     this.drawCharacterSprite(
       character,
@@ -1128,11 +1479,13 @@ export class Renderer {
       game.facing,
       game.move ? game.stepPhase : 0
     );
+    if (level.goal.type === "freeze-guardian") this.drawIceWeapon(game.playerPos, game.facing);
+    this.drawPlayerIndicator(playerCol, playerRow, now);
     this.drawFloatingTexts(game.messages, now);
     ctx.restore();
 
-    if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robot);
-    if (screen === "WON") this.drawVictoryOverlay(level);
+    if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robots);
+    if (screen === "WON") this.drawVictoryOverlay(level, hasNextLevel);
   }
 
   getMobileCamera(level, playerCol, playerRow) {
@@ -1168,7 +1521,7 @@ export class Renderer {
     };
   }
 
-  drawMinimap(level, game, playerCol, playerRow, robot) {
+  drawMinimap(level, game, playerCol, playerRow, robots) {
     const ctx = this.ctx;
     const cellSize = CONFIG.mobileMinimapCellSize;
     const padding = 8;
@@ -1195,7 +1548,7 @@ export class Renderer {
     for (let row = 0; row < level.rows; row++) {
       for (let col = 0; col < level.cols; col++) {
         const mapCell = level.map[row][col];
-        ctx.fillStyle = mapCell === "#"
+        ctx.fillStyle = mapCell === "#" || mapCell === "X"
           ? CONFIG.colors.wallHighlight
           : mapCell === "+"
             ? CONFIG.colors.accent
@@ -1211,7 +1564,7 @@ export class Renderer {
 
     game.cells.forEach((cell) => {
       if (!cell.ready) return;
-      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillStyle = cell.value < 0 ? "#65dff5" : CONFIG.colors.amber;
       ctx.fillRect(
         mapX + cell.col * cellSize + 1,
         mapY + cell.row * cellSize + 1,
@@ -1220,7 +1573,7 @@ export class Renderer {
       );
     });
 
-    if (game.keySpawned && !game.hasKey) {
+    if (level.goal.type === "key" && game.keySpawned && !game.hasKey) {
       ctx.fillStyle = CONFIG.colors.amber;
       ctx.fillRect(
         mapX + level.key.col * cellSize + 1,
@@ -1230,20 +1583,23 @@ export class Renderer {
       );
     }
 
-    ctx.fillStyle = game.hasKey ? CONFIG.colors.positive : CONFIG.colors.lockedDoor;
+    ctx.fillStyle = game.exitUnlocked ? CONFIG.colors.positive : CONFIG.colors.lockedDoor;
     ctx.fillRect(
       mapX + level.exit.col * cellSize + 1,
       mapY + level.exit.row * cellSize + 1,
       cellSize - 2,
       cellSize - 2
     );
-    ctx.fillStyle = CONFIG.colors.negative;
-    ctx.fillRect(
-      mapX + Math.round(robot.col * cellSize) + 1,
-      mapY + Math.round(robot.row * cellSize) + 1,
-      cellSize - 2,
-      cellSize - 2
-    );
+    robots.forEach(({ robot, position, state: robotState }) => {
+      if (robotState.destroyedAt !== null) return;
+      ctx.fillStyle = robot.kind === "heater" ? "#ff455f" : CONFIG.colors.negative;
+      ctx.fillRect(
+        mapX + Math.round(position.col * cellSize) + 1,
+        mapY + Math.round(position.row * cellSize) + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    });
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(
       mapX + Math.round(playerCol * cellSize) + 1,
@@ -1254,7 +1610,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawVictoryOverlay(level) {
+  drawVictoryOverlay(level, hasNextLevel) {
     const ctx = this.ctx;
     ctx.fillStyle = "rgba(7, 17, 25, 0.82)";
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
@@ -1266,7 +1622,11 @@ export class Renderer {
     ctx.font = "16px 'Courier New', monospace";
     ctx.fillText(level.name, this.canvas.width / 2, 230);
     ctx.fillStyle = CONFIG.colors.amber;
-    ctx.fillText("R: reiniciar   •   Esc: menu", this.canvas.width / 2, 274);
+    ctx.fillText(
+      hasNextLevel ? "PRÓXIMA FASE ABAIXO • R: REINICIAR" : "R: REINICIAR   •   Esc: menu",
+      this.canvas.width / 2,
+      274
+    );
   }
 
   getHitAt(x, y) {

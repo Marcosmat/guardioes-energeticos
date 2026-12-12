@@ -10,7 +10,7 @@
   <main class="app">
     <section class="flow-screen start-screen" id="startScreen">
       <h1 id="gameTitle"></h1>
-      <p class="screen-subtitle">Recupere o Cristal Gemini e devolva energia ao planeta.</p>
+      <p class="screen-subtitle" style="font-size:24px; font-weight:700;">Recupere o Cristal Gemini</p>
       <button class="primary-button" id="startButton" type="button" data-action="begin"></button>
     </section>
 
@@ -22,18 +22,21 @@
           src="assets/story/cristal-gemini.png"
           alt="Robôs cercam o Cristal Gemini, que brilha no alto de uma estação de energia."
         />
-        <p class="mission-intro">No futuro, robôs controlados por IA tomaram a principal fonte de energia da Terra, o <b>Cristal Gemini</b>, deixando cidades e pessoas sem eletricidade.</p>
+       
+        <p class="mission-intro" style="font-family:'Segoe UI', Arial, sans-serif;font-size:20px;font-weight:600;line-height:1.6;">
+        No futuro, robôs controlados por IA tomaram a principal fonte de energia da Terra, o <b>Cristal Gemini</b>, deixando cidades e pessoas sem eletricidade.</p>
+
         <button class="carousel-arrow story-next" type="button" data-action="next-story" aria-label="Avançar para a próxima parte do enredo">➜</button>
       </article>
       <article class="story-page" id="storyMission" hidden>
-        <p class="mission-intro">Sua missão é recuperar o Cristal, superando cada um dos 5 setores energéticos.</p>
-        <ol class="mission-steps">
-          <li>Colete <b>porções de energia</b> em sua bateria.</li>
-          <li><b>Desbloqueie a chave</b> que abre cada saída.</li>
-          <li>Alcance exatamente a quantidade de pontos em cada fase para <b>liberar a chave de acesso</b>.</li>
-          <li>Robôs vigilantes <b>sugam energia</b> da sua bateria.</li>
-        </ol>
-        <p class="mission-tip">USE AS SETAS DO TECLADO OU DA TELA PARA SE LOCOMOVER.</p>
+        <img
+          class="story-image"
+          src="assets/story/img_missions.jpeg"
+          alt="As três camadas da Cidade dos robôs e o Cristal Gemini"
+        />
+<p class="mission-intro" style="font-family:'Segoe UI', Arial, sans-serif;font-size:20px;font-weight:600;line-height:1.6;">
+        Você foi recrutado para recuperar o Gemini. Passe pelas 3 camadas da fortaleza dos robôs, cumpra cada missão e resgate o grande Cristal.</p>
+
         <button class="primary-button" type="button" data-action="show-characters">OK</button>
       </article>
     </section>
@@ -56,12 +59,16 @@
     </section>
 
     <section class="game-screen" id="gameScreen" hidden>
-      <header class="hud" id="hud"></header>
+      <header class="hud" id="hud">
+        <div class="hud-content" id="hudContent"></div>
+        <button class="mission-help-button" id="missionHelpButton" type="button" aria-label="Mostrar instruções da Missão 1">?</button>
+      </header>
       <div class="game-layout">
         <div class="canvas-wrapper">
           <canvas id="gameCanvas" width="640" height="576"></canvas>
         </div>
       </div>
+      <button class="primary-button next-level-button" id="nextLevelButton" type="button" data-action="next-level" hidden>Próxima fase</button>
       <nav class="touch-controls" aria-label="Controles de toque">
         <div class="touch-dpad" aria-label="Movimentação">
           <button class="touch-key key-up" type="button" data-key="ArrowUp" aria-label="Mover para cima">▲</button>
@@ -74,6 +81,20 @@
       <footer class="controls-hint" id="controlsHint"></footer>
     </section>
   </main>
+
+  <div class="mission-modal" id="missionModal" role="dialog" aria-modal="true" aria-labelledby="missionModalTitle" hidden>
+    <article class="mission-modal-card">
+      <h2 id="missionModalTitle">Missão 1: Infiltração</h2>
+      <p class="mission-modal-summary" id="missionModalSummary"></p>
+      <ol class="mission-modal-steps" id="missionModalSteps">
+        <li>Aperte o botão vermelho (letra "E" ou botão "Ação") para liberar uma energia;</li>
+        <li>Junte energias que resultam no valor de soma 10;</li>
+        <li>Uma chave será materializada ao alcançar o valor, pegue-a;</li>
+        <li>Saia da Camada 1</li>
+      </ol>
+      <button class="primary-button" type="button" data-action="close-mission-modal">Entendi</button>
+    </article>
+  </div>
 
   <script type="module" src="js/main.js"></script>
 </body>

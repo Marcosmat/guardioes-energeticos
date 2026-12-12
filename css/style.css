@@ -230,7 +230,12 @@ body {
   gap: 8px;
 }
 
+.next-level-button {
+  align-self: center;
+}
+
 .hud {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 42px;
@@ -243,6 +248,10 @@ body {
   border-radius: 2px;
   background: #12202b;
   font-size: 14px;
+}
+
+.hud-content {
+  display: contents;
 }
 
 .charge-display {
@@ -272,6 +281,19 @@ body {
   color: #17232d;
 }
 
+.key-status.laser-charging {
+  border-color: #7dcce1;
+  background: #173c4d;
+  color: #d7f8ff;
+}
+
+.key-status.laser-ready {
+  border-color: #d9ffff;
+  background: #58cde5;
+  box-shadow: 0 0 0 2px #257f9b, 0 0 10px rgba(111, 226, 255, 0.6);
+  color: #10232e;
+}
+
 .robot-warning {
   border-color: #ff8491;
   background: #8d293b;
@@ -281,6 +303,76 @@ body {
 .robot-warning strong {
   color: #ffffff;
   font-size: 1.15em;
+}
+
+.mission-help-button {
+  width: 34px;
+  height: 34px;
+  border: 2px solid #b8fbff;
+  border-radius: 50%;
+  background: linear-gradient(#55e6f2 0 48%, #20aebe 49% 100%);
+  box-shadow: 0 3px #0a1219;
+  color: #10232e;
+  cursor: pointer;
+  font: bold 22px "Courier New", Courier, monospace;
+  line-height: 28px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.mission-modal {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(5, 12, 18, 0.78);
+}
+
+.mission-modal-card {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: clamp(18px, 5vw, 32px);
+  border: 3px solid #55e6f2;
+  border-radius: 6px;
+  background: #12202b;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 0 3px #1b2b38;
+  text-align: center;
+}
+
+.mission-modal-card h2 {
+  color: var(--accent);
+  font-size: clamp(22px, 6vw, 32px);
+  line-height: 1.2;
+}
+
+.mission-modal-summary {
+  margin-top: 16px;
+  color: #fff0bd;
+  font-size: clamp(17px, 4.5vw, 22px);
+  font-weight: bold;
+  line-height: 1.35;
+}
+
+.mission-modal-steps {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+  padding: 0;
+  list-style-position: inside;
+  text-align: left;
+}
+
+.mission-modal-steps li {
+  padding: 10px 12px;
+  border: 2px solid var(--panel-border);
+  background: var(--panel-bg);
+  color: var(--text-main);
+  font-size: clamp(14px, 3.8vw, 18px);
+  line-height: 1.4;
 }
 
 .game-layout {
@@ -409,7 +501,7 @@ body {
     padding: 5px;
   }
 
-  .game-screen .hud > span:last-child {
+  .game-screen .hud-content > span:last-child {
     display: none;
   }
 
@@ -419,6 +511,12 @@ body {
     padding: 2px 8px;
     font-size: clamp(17px, 5vw, 22px);
     white-space: nowrap;
+  }
+
+  .game-screen .mission-help-button {
+    position: absolute;
+    top: 6px;
+    right: 6px;
   }
 
   .game-screen .key-status,

@@ -1,9 +1,17 @@
 import { CONFIG } from "./config.js";
 
 export function createGameState(level, now) {
+  const robots = getRobotDefinitions(level).map(() => ({
+    routeIndex: 0,
+    nextMoveAt: now,
+    move: null,
+    readyAt: 0,
+    destroyedAt: null
+  }));
   return {
     playerPos: { ...level.spawn },
-    facing: "down",
+    facing: level.goal.type === "freeze-guardian" ? "up" : "down",
+    turnOnlyDirection: null,
     stepPhase: 0,
     lastMoveTime: 0,
     move: null,
@@ -19,12 +27,15 @@ export function createGameState(level, now) {
     })),
     keySpawned: false,
     hasKey: false,
-    robotRouteIndex: 0,
-    robotNextMoveAt: now,
-    robotMove: null,
-    robotReadyAt: 0,
+    exitUnlocked: false,
+    robots,
+    laser: null,
     messages: []
   };
+}
+
+export function getRobotDefinitions(level) {
+  return level.robots || [level.robot];
 }
 
 export function applyChargeDelta(game, delta, level, now) {
@@ -32,26 +43,30 @@ export function applyChargeDelta(game, delta, level, now) {
   const raw = from + delta;
   let value = raw;
   let reflected = 0;
+  let reflectedAt = null;
   const { min, max } = level.numberLine;
 
-  while (value > max) {
-    const overflow = value - max;
-    value = max - overflow;
+  while (value > max || (level.numberLine.reflectBelowMin && value < min)) {
+    const boundary = value > max ? max : min;
+    const overflow = Math.abs(value - boundary);
+    value = boundary === max ? max - overflow : min + overflow;
     reflected += overflow;
+    reflectedAt = boundary;
   }
 
   const hitLowerLimit = value < min;
   value = Math.max(min, value);
   game.charge = value;
-  game.chargeAnimation = { from, raw, value, reflected, startedAt: now };
+  game.chargeAnimation = { from, raw, value, reflected, reflectedAt, startedAt: now };
 
-  if (!game.keySpawned && value >= level.numberLine.keyUnlockCharge) {
+  if (level.goal.type === "key" && !game.keySpawned && value >= level.goal.targetCharge) {
     game.keySpawned = true;
   }
 
   if (reflected > 0) {
+    const boundary = reflectedAt === null ? max : reflectedAt;
     game.chargeFeedback = {
-      text: `${delta > 0 ? "+" : ""}${delta}: ${raw} bate no ${max}, volta ${reflected} → ${value}`,
+      text: `${delta > 0 ? "+" : ""}${delta}: ${raw} bate no ${boundary}, volta ${reflected} → ${value}`,
       tone: "warn",
       createdAt: now
     };
@@ -84,14 +99,21 @@ export function collectCell(game, cellId, level, now) {
   if (!cell || !cell.ready || !cell.active) return null;
   cell.ready = false;
   cell.active = false;
-  cell.respawnAt = now + CONFIG.cellRespawnMs;
+  const respawnMs = level.cellRespawnMs === undefined
+    ? CONFIG.cellRespawnMs
+    : level.cellRespawnMs;
+  if (respawnMs === null) {
+    cell.respawnAt = null;
+  } else {
+    cell.respawnAt = now + respawnMs;
+  }
   return applyChargeDelta(game, cell.value, level, now);
 }
 
 export function refreshCells(game, now) {
   const refreshed = [];
   game.cells.forEach((cell) => {
-    if (!cell.ready && now >= cell.respawnAt) {
+    if (!cell.ready && cell.respawnAt !== null && now >= cell.respawnAt) {
       cell.ready = true;
       cell.active = false;
       cell.respawnAt = null;
@@ -101,30 +123,43 @@ export function refreshCells(game, now) {
   return refreshed;
 }
 
-export function advanceRobot(game, level, now) {
-  if (game.robotMove) {
-    if (now - game.robotMove.startedAt < CONFIG.robot.moveDurationMs) return false;
-    game.robotRouteIndex = game.robotMove.toIndex;
-    game.robotMove = null;
-    game.robotNextMoveAt = now + CONFIG.robot.pauseDurationMs;
-    return true;
-  }
-  if (now < game.robotNextMoveAt) return false;
-  const toIndex = (game.robotRouteIndex + 1) % level.robot.route.length;
-  game.robotMove = {
-    from: { ...level.robot.route[game.robotRouteIndex] },
-    to: { ...level.robot.route[toIndex] },
-    toIndex,
-    startedAt: now
-  };
-  return false;
+export function advanceRobots(game, level, now) {
+  let advanced = false;
+  getRobotDefinitions(level).forEach((robot, index) => {
+    const robotState = game.robots[index];
+    if (robot.stationary || robotState.destroyedAt !== null || robot.route.length < 2) return;
+
+    if (robotState.move) {
+      if (now - robotState.move.startedAt < CONFIG.robot.moveDurationMs) return;
+      robotState.routeIndex = robotState.move.toIndex;
+      robotState.move = null;
+      robotState.nextMoveAt = now + CONFIG.robot.pauseDurationMs;
+      advanced = true;
+      return;
+    }
+
+    if (now < robotState.nextMoveAt) return;
+    const toIndex = (robotState.routeIndex + 1) % robot.route.length;
+    robotState.move = {
+      from: { ...robot.route[robotState.routeIndex] },
+      to: { ...robot.route[toIndex] },
+      toIndex,
+      startedAt: now
+    };
+  });
+  return advanced;
 }
 
-export function getRobotPosition(game, level) {
-  return level.robot.route[game.robotRouteIndex];
+export function getRobotPosition(game, level, index = 0) {
+  const robot = getRobotDefinitions(level)[index];
+  return robot.route[game.robots[index].routeIndex];
 }
 
-export function robotCollidesWithPlayer(game, level) {
-  const robot = getRobotPosition(game, level);
-  return robot.col === game.playerPos.col && robot.row === game.playerPos.row;
+export function robotCollidesWithPlayer(game, level, index = 0) {
+  if (game.robots[index].destroyedAt !== null) return false;
+  const robotDefinition = getRobotDefinitions(level)[index];
+  const robot = getRobotPosition(game, level, index);
+  const distance = Math.abs(robot.col - game.playerPos.col) +
+    Math.abs(robot.row - game.playerPos.row);
+  return distance <= (robotDefinition.heatRadius || 0);
 }

@@ -6,10 +6,11 @@ import { InputHandler } from "./input.js";
 import { Renderer } from "./renderer.js";
 import {
   activateCell,
-  advanceRobot,
+  advanceRobots,
   applyChargeDelta,
   collectCell,
   createGameState,
+  getRobotDefinitions,
   getRobotPosition,
   refreshCells,
   robotCollidesWithPlayer
@@ -17,10 +18,11 @@ import {
 
 const canvas = document.getElementById("gameCanvas");
 const hudEl = document.getElementById("hud");
+const hudContentEl = document.getElementById("hudContent");
+const nextLevelButtonEl = document.getElementById("nextLevelButton");
 const hintEl = document.getElementById("controlsHint");
 const gameTitleEl = document.getElementById("gameTitle");
 const startButtonEl = document.getElementById("startButton");
-const missionTargetEl = document.getElementById("missionTarget");
 const startScreenEl = document.getElementById("startScreen");
 const instructionsScreenEl = document.getElementById("instructionsScreen");
 const storyOpeningEl = document.getElementById("storyOpening");
@@ -30,10 +32,21 @@ const gameScreenEl = document.getElementById("gameScreen");
 const characterPreviewCanvas = document.getElementById("characterPreview");
 const characterNameEl = document.getElementById("characterName");
 const characterRoleEl = document.getElementById("characterRole");
+const missionModalEl = document.getElementById("missionModal");
+const missionHelpButtonEl = document.getElementById("missionHelpButton");
+const missionModalTitleEl = document.getElementById("missionModalTitle");
+const missionModalSummaryEl = document.getElementById("missionModalSummary");
+const missionModalStepsEl = document.getElementById("missionModalSteps");
 const appEl = document.querySelector(".app");
 const gameScreenStyleTarget = document.querySelector(".game-screen");
 const canvasWrapperEl = document.querySelector(".canvas-wrapper");
 const touchControlsEl = document.querySelector(".touch-controls");
+const DIRECTION_KEYS = {
+  left: ["ArrowLeft", "KeyA"],
+  right: ["ArrowRight", "KeyD"],
+  up: ["ArrowUp", "KeyW"],
+  down: ["ArrowDown", "KeyS"]
+};
 
 const assets = new AssetsLoader();
 const input = new InputHandler(canvas);
@@ -46,8 +59,33 @@ const state = {
   currentLevelIndex: 0,
   storyPart: 0,
   game: null,
-  pendingVictory: false
+  pendingVictory: false,
+  missionModalOpen: false
 };
+
+function setMissionModal(open) {
+  state.missionModalOpen = open;
+  missionModalEl.hidden = !open;
+  if (open) {
+    const mission = getCurrentLevel().mission;
+    missionModalTitleEl.textContent = mission.title;
+    missionModalSummaryEl.textContent = mission.summary;
+    missionModalStepsEl.replaceChildren(...mission.steps.map((step) => {
+      const item = document.createElement("li");
+      item.textContent = step;
+      return item;
+    }));
+    const modalCard = missionModalEl.querySelector(".mission-modal-card");
+    modalCard.scrollTop = 0;
+    missionModalEl.scrollTop = 0;
+    missionModalEl.querySelector("[data-action='close-mission-modal']").focus({ preventScroll: true });
+  }
+}
+
+missionHelpButtonEl.addEventListener("click", () => {
+  setMissionModal(true);
+  assets.playSound("select");
+});
 
 function showScreen(screen) {
   state.screen = screen;
@@ -55,6 +93,7 @@ function showScreen(screen) {
   instructionsScreenEl.hidden = screen !== "INSTRUCTIONS";
   characterScreenEl.hidden = screen !== "CHARACTER_SELECT";
   gameScreenEl.hidden = screen !== "PLAYING" && screen !== "WON";
+  nextLevelButtonEl.hidden = screen !== "WON" || state.currentLevelIndex >= LEVELS.length - 1;
   document.body.classList.toggle("game-playing", screen === "PLAYING");
   scheduleResponsiveLayout();
 }
@@ -113,11 +152,12 @@ function updateResponsiveLayout() {
   const gameGap = parseFloat(gameScreenStyle.rowGap) || 0;
   const touchControlsHeight = touchControlsEl.getBoundingClientRect().height;
   const reservedHeight = hudEl.getBoundingClientRect().height +
+    nextLevelButtonEl.getBoundingClientRect().height +
     touchControlsHeight +
     hintEl.getBoundingClientRect().height +
     appPadding +
     bodyPadding +
-    gameGap * (touchControlsHeight > 0 ? 3 : 2) +
+    gameGap * ((touchControlsHeight > 0 ? 3 : 2) + (nextLevelButtonEl.hidden ? 0 : 1)) +
     16;
   const availableHeight = Math.max(1, viewportHeight - reservedHeight);
   const aspectRatio = canvas.width / canvas.height;
@@ -140,7 +180,7 @@ window.addEventListener("resize", scheduleResponsiveLayout);
 if (window.visualViewport) window.visualViewport.addEventListener("resize", scheduleResponsiveLayout);
 if ("ResizeObserver" in window) {
   const layoutObserver = new ResizeObserver(scheduleResponsiveLayout);
-  [appEl, hudEl, gameScreenEl, canvasWrapperEl, touchControlsEl, hintEl].forEach((element) => {
+  [appEl, hudEl, nextLevelButtonEl, gameScreenEl, canvasWrapperEl, touchControlsEl, hintEl].forEach((element) => {
     layoutObserver.observe(element);
   });
 }
@@ -162,12 +202,14 @@ function startLevel(levelIdx, now = performance.now()) {
   state.game = createGameState(getCurrentLevel(), now);
   state.pendingVictory = false;
   showScreen("PLAYING");
+  setMissionModal(Boolean(getCurrentLevel().mission));
   assets.playSound("select");
 }
 
 function returnToMenu() {
   state.game = null;
   state.pendingVictory = false;
+  setMissionModal(false);
   showScreen("START");
   assets.playSound("select");
 }
@@ -176,27 +218,39 @@ function updateHud() {
   if (state.screen !== "PLAYING" && state.screen !== "WON") return;
 
   const char = getSelectedCharacter();
-  const muteLabel = assets.muted ? "Som: OFF (M)" : "Som: ON (M)";
   const level = getCurrentLevel();
   const game = state.game;
-  const targetCharge = level.numberLine.keyUnlockCharge;
-  const robotPenalty = Math.abs(level.robot.value);
-  const keyStatus = game.hasKey
-    ? `META: ${targetCharge} • CHAVE COLETADA`
-    : game.keySpawned
-      ? `META: ${targetCharge} • CHAVE LIBERADA`
-      : `META: ${targetCharge}`;
-  const keyClass = game.hasKey ? "collected" : game.keySpawned ? "available" : "locked";
-  hudEl.innerHTML = `
+  const targetCharge = level.goal.targetCharge;
+  const keyStatus = level.goal.type === "key"
+    ? game.hasKey
+      ? `META: ${targetCharge} • CHAVE COLETADA`
+      : game.keySpawned
+        ? `META: ${targetCharge} • CHAVE LIBERADA`
+        : `META: ${targetCharge}`
+    : game.charge === targetCharge
+      ? `TEMP: ${game.charge} • LASER ARMADO`
+      : `TEMP: ${game.charge} • LASER EM ${targetCharge}`;
+  const keyClass = level.goal.type === "key"
+    ? game.hasKey ? "collected" : game.keySpawned ? "available" : "locked"
+    : game.charge === targetCharge ? "laser-ready" : "laser-charging";
+  hudContentEl.innerHTML = `
     <span class="charge-display">${level.name}</span>
     <span class="key-status ${keyClass}">${keyStatus}</span>
-    <span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>
+    ${level.goal.type === "key" ? `<span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>` : ""}
     <span>Agente: <strong>${char.name}</strong></span>
-    <span>FORME <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PONTOS PARA AVANÇAR</span> 
+    <span>${level.goal.type === "key"
+      ? `FORME <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PONTOS PARA AVANÇAR`
+      : `ALCANCE <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PARA DISPARAR`}</span>
   `;
+  missionHelpButtonEl.hidden = !level.mission;
+  missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
   hintEl.textContent = state.screen === "WON"
-    ? "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : `Mova-se com as setas • Libere energia pressionando letra "E" ou clicando em "AÇÂO" sobre botão vermelho •Esc: menu`;
+    ? state.currentLevelIndex < LEVELS.length - 1
+      ? "Fase concluída • Próxima fase no botão acima • R para reiniciar • Esc para menu"
+      : "Fase concluída • R para reiniciar • Esc para voltar ao menu"
+    : level.goal.type === "key"
+      ? `Mova-se com as setas • Libere energia com E ou Ação sobre botão vermelho • Esc: menu`
+      : `Setas: mover • E/Ação: liberar cápsula ou disparar em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
 }
 
 function isNear(position, target) {
@@ -206,6 +260,10 @@ function isNear(position, target) {
 function activateCellButton(cell, now) {
   const game = state.game;
   if (!cell.ready) {
+    if (cell.respawnAt === null) {
+      addMessage(cell.button.col, cell.button.row, "CÁPSULA ESGOTADA", "warn", now);
+      return false;
+    }
     const seconds = Math.ceil((cell.respawnAt - now) / 1000);
     addMessage(cell.button.col, cell.button.row, `RECARREGA EM ${seconds}s`, "warn", now);
     return false;
@@ -215,7 +273,13 @@ function activateCellButton(cell, now) {
     return false;
   }
   if (!activateCell(game, cell.id)) return false;
-  addMessage(cell.button.col, cell.button.row, "CÉLULA LIBERADA", "positive", now);
+  addMessage(
+    cell.button.col,
+    cell.button.row,
+    getCurrentLevel().goal.type === "freeze-guardian" ? "CÁPSULA LIBERADA" : "CÉLULA LIBERADA",
+    "positive",
+    now
+  );
   assets.playSound("select");
   if (game.playerPos.col === cell.col && game.playerPos.row === cell.row) {
     enterTile(getCurrentLevel(), cell.col, cell.row, now);
@@ -263,6 +327,15 @@ document.addEventListener("click", (event) => {
     case "confirm-character":
       startLevel(0, now);
       break;
+    case "next-level":
+      if (state.currentLevelIndex < LEVELS.length - 1) {
+        startLevel(state.currentLevelIndex + 1, now);
+      }
+      break;
+    case "close-mission-modal":
+      setMissionModal(false);
+      assets.playSound("select");
+      break;
   }
 });
 
@@ -308,18 +381,64 @@ function activateNearbyCell(now) {
   if (cell) activateCellButton(cell, now);
 }
 
-function checkRobotCollision(level, now) {
+function checkRobotCollisions(level, now) {
   const game = state.game;
-  if (now < game.robotReadyAt || !robotCollidesWithPlayer(game, level)) return;
+  getRobotDefinitions(level).forEach((robot, index) => {
+    const robotState = game.robots[index];
+    if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index)) return;
 
-  const robotPosition = getRobotPosition(game, level);
-  const result = applyChargeDelta(game, level.robot.value, level, now);
-  game.robotReadyAt = now + CONFIG.robot.collisionCooldownMs;
-  addMessage(robotPosition.col, robotPosition.row, `${level.robot.value}`, "negative", now);
-  if (result.hitLowerLimit) {
-    game.chargeFeedback.text = `Robô ${level.robot.value}: limite ${level.numberLine.min} → ${game.charge}`;
+    const robotPosition = getRobotPosition(game, level, index);
+    const result = applyChargeDelta(game, robot.value, level, now);
+    robotState.readyAt = now + CONFIG.robot.collisionCooldownMs;
+    const valueText = `${robot.value > 0 ? "+" : ""}${robot.value}`;
+    addMessage(robotPosition.col, robotPosition.row, valueText, robot.value < 0 ? "negative" : "warn", now);
+    if (result.hitLowerLimit) {
+      game.chargeFeedback.text = `Robô ${valueText}: limite ${level.numberLine.min} → ${game.charge}`;
+    }
+    assets.playSound("step");
+  });
+}
+
+function fireLaser(level, now) {
+  const game = state.game;
+  if (game.charge !== level.goal.targetCharge) return;
+  const direction = {
+    up: { col: 0, row: -1 },
+    down: { col: 0, row: 1 },
+    left: { col: -1, row: 0 },
+    right: { col: 1, row: 0 }
+  }[game.facing];
+  const robots = getRobotDefinitions(level);
+  const guardianIndex = robots.findIndex((robot) => robot.id === level.goal.guardianId);
+  const guardian = robots[guardianIndex];
+  let endpoint = { ...game.playerPos };
+  let guardianHit = null;
+  for (let distance = 1; distance <= Math.max(level.cols, level.rows); distance++) {
+    const col = game.playerPos.col + direction.col * distance;
+    const row = game.playerPos.row + direction.row * distance;
+    if (row < 0 || row >= level.rows || col < 0 || col >= level.cols) break;
+    if (level.map[row][col] === "#" || level.map[row][col] === "X") break;
+    endpoint = { col, row };
+    if (!guardian || game.robots[guardianIndex].destroyedAt !== null) continue;
+    const guardianPosition = getRobotPosition(game, level, guardianIndex);
+    if (guardianPosition.col === col && guardianPosition.row === row) {
+      guardianHit = { col, row };
+      game.robots[guardianIndex].destroyedAt = now;
+      game.exitUnlocked = true;
+    }
   }
-  assets.playSound("step");
+
+  game.laser = {
+    from: { ...game.playerPos },
+    to: endpoint,
+    startedAt: now
+  };
+  applyChargeDelta(game, -game.charge, level, now);
+  game.chargeFeedback.text = "DISPARO: CARGA VOLTOU A 0";
+  if (guardianHit) {
+    addMessage(guardianHit.col, guardianHit.row, "CONGELADO!", "positive", now);
+  }
+  assets.playSound("select");
 }
 
 function enterTile(level, col, row, now) {
@@ -328,13 +447,15 @@ function enterTile(level, col, row, now) {
   if (cell) {
     const result = cell.ready ? collectCell(game, cell.id, level, now) : null;
     if (result) {
-      addMessage(col, row, `+${cell.value}`, result.reflected > 0 ? "warn" : "positive", now);
+      addMessage(col, row, `${cell.value > 0 ? "+" : ""}${cell.value}`, result.reflected > 0 ? "warn" : cell.value < 0 ? "negative" : "positive", now);
       assets.playSound("select");
       if (game.keySpawned && !game.hasKey) {
         addMessage(level.key.col, level.key.row, "A CHAVE SURGIU!", "warn", now);
       }
     } else if (cell.ready) {
       addMessage(col, row, "ACIONE O BOTÃO", "warn", now);
+    } else if (cell.respawnAt === null) {
+      addMessage(col, row, "CÁPSULA ESGOTADA", "warn", now);
     } else {
       const seconds = Math.ceil((cell.respawnAt - now) / 1000);
       addMessage(col, row, `RECARREGA EM ${seconds}s`, "warn", now);
@@ -343,34 +464,54 @@ function enterTile(level, col, row, now) {
 
   if (game.keySpawned && !game.hasKey && col === level.key.col && row === level.key.row) {
     game.hasKey = true;
+    game.exitUnlocked = true;
     addMessage(col, row, "CHAVE!", "warn", now);
     assets.playSound("select");
   }
 
-  if (col === level.exit.col && row === level.exit.row && game.hasKey) {
+  if (col === level.exit.col && row === level.exit.row && game.exitUnlocked) {
     state.pendingVictory = true;
   }
 }
 
 function updatePlaying(now) {
   if (input.wasPressed("Escape")) {
-    returnToMenu();
+    if (state.missionModalOpen) setMissionModal(false);
+    else returnToMenu();
     return;
   }
   if (input.wasPressed("KeyR") && state.screen === "WON") {
     startLevel(state.currentLevelIndex, now);
     return;
   }
+  if (input.wasPressed("KeyN") && state.screen === "WON" &&
+      state.currentLevelIndex < LEVELS.length - 1) {
+    startLevel(state.currentLevelIndex + 1, now);
+    return;
+  }
   if (state.screen !== "PLAYING") return;
+  if (state.missionModalOpen) return;
 
   const level = getCurrentLevel();
   const game = state.game;
   refreshCells(game, now).forEach((cell) => {
-    addMessage(cell.col, cell.row, "ENERGIA RECARREGADA", "positive", now);
+    addMessage(
+      cell.col,
+      cell.row,
+      level.goal.type === "freeze-guardian" ? "CÁPSULA RECARREGADA" : "ENERGIA RECARREGADA",
+      "positive",
+      now
+    );
   });
-  if (advanceRobot(game, level, now)) checkRobotCollision(level, now);
-  checkRobotCollision(level, now);
-  if (input.wasPressed("KeyE")) activateNearbyCell(now);
+  advanceRobots(game, level, now);
+  checkRobotCollisions(level, now);
+  if (input.wasPressed("KeyE")) {
+    if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
+      fireLaser(level, now);
+    } else {
+      activateNearbyCell(now);
+    }
+  }
 
   if (game.move) {
     if (now - game.move.startedAt >= CONFIG.movementDurationMs) {
@@ -384,6 +525,11 @@ function updatePlaying(now) {
   }
 
   if (now - game.lastMoveTime < CONFIG.moveCooldownMs) return;
+
+  if (game.turnOnlyDirection &&
+      !DIRECTION_KEYS[game.turnOnlyDirection].some((code) => input.isDown(code))) {
+    game.turnOnlyDirection = null;
+  }
 
   let dCol = 0;
   let dRow = 0;
@@ -407,15 +553,38 @@ function updatePlaying(now) {
   }
   if (!nextFacing) return;
 
-  game.facing = nextFacing;
+  if (game.turnOnlyDirection === nextFacing) return;
+  if (game.facing !== nextFacing) {
+    game.facing = nextFacing;
+    game.turnOnlyDirection = nextFacing;
+    return;
+  }
+  game.turnOnlyDirection = null;
   game.lastMoveTime = now;
   const nextCol = game.playerPos.col + dCol;
   const nextRow = game.playerPos.row + dRow;
   if (nextRow < 0 || nextRow >= level.rows || nextCol < 0 || nextCol >= level.cols) return;
-  if (level.map[nextRow][nextCol] === "#") return;
+  if (level.map[nextRow][nextCol] === "#" || level.map[nextRow][nextCol] === "X") return;
 
-  if (nextCol === level.exit.col && nextRow === level.exit.row && !game.hasKey) {
-    addMessage(nextCol, nextRow, "PRECISA DA CHAVE", "warn", now);
+  if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
+    const guardianIndex = getRobotDefinitions(level)
+      .findIndex((robot) => robot.id === level.goal.guardianId);
+    const guardian = getRobotPosition(game, level, guardianIndex);
+    if (guardian.col === nextCol && guardian.row === nextRow &&
+        game.robots[guardianIndex].destroyedAt === null) {
+      addMessage(nextCol, nextRow, "APONTE E PRESSIONE E", "warn", now);
+      return;
+    }
+  }
+
+  if (nextCol === level.exit.col && nextRow === level.exit.row && !game.exitUnlocked) {
+    addMessage(
+      nextCol,
+      nextRow,
+      level.goal.type === "key" ? "PRECISA DA CHAVE" : "CONGELE O GUARDIÃO",
+      "warn",
+      now
+    );
     return;
   }
 
@@ -425,7 +594,7 @@ function updatePlaying(now) {
   game.move = { from, to, startedAt: now };
   game.stepPhase = game.stepPhase === 0 ? 1 : 0;
   enterTile(level, nextCol, nextRow, now);
-  checkRobotCollision(level, now);
+  checkRobotCollisions(level, now);
   assets.playSound("step");
 }
 
@@ -440,7 +609,14 @@ function loop(now) {
   } else {
     updatePlaying(now);
     if (state.game) {
-      renderer.drawLevel(getCurrentLevel(), getSelectedCharacter(), state.game, state.screen, now);
+      renderer.drawLevel(
+        getCurrentLevel(),
+        getSelectedCharacter(),
+        state.game,
+        state.screen,
+        now,
+        state.currentLevelIndex < LEVELS.length - 1
+      );
     }
   }
 
@@ -457,9 +633,6 @@ function loop(now) {
 async function init() {
   gameTitleEl.textContent = CONFIG.gameTitle;
   startButtonEl.textContent = CONFIG.startButtonLabel;
-  if (missionTargetEl) {
-    missionTargetEl.textContent = LEVELS[0].numberLine.keyUnlockCharge;
-  }
   await Promise.all([
     ...CHARACTERS.map((char) => assets.loadImage(`char_${char.id}`, char.sprite)),
     ...CHARACTERS.map((char) => assets.loadImage(`portrait_${char.id}`, char.portrait))
