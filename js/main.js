@@ -17,6 +17,8 @@ import {
 } from "./gameState.js";
 
 const canvas = document.getElementById("gameCanvas");
+const CANVAS_WIDTH = canvas.width;
+const CANVAS_HEIGHT = canvas.height;
 const hudEl = document.getElementById("hud");
 const hudContentEl = document.getElementById("hudContent");
 const nextLevelButtonEl = document.getElementById("nextLevelButton");
@@ -122,6 +124,13 @@ function changeCharacter(direction) {
 
 let responsiveLayoutScheduled = false;
 
+function setCanvasResolution(width, height) {
+  if (canvas.width === width && canvas.height === height) return;
+  canvas.width = width;
+  canvas.height = height;
+  canvas.getContext("2d").imageSmoothingEnabled = false;
+}
+
 function updateResponsiveLayout() {
   const viewport = window.visualViewport;
   const viewportWidth = viewport ? viewport.width : window.innerWidth;
@@ -132,12 +141,16 @@ function updateResponsiveLayout() {
   document.documentElement.style.setProperty("--viewport-height", `${Math.round(viewportHeight)}px`);
 
   if (!touchLayout) {
+    setCanvasResolution(CANVAS_WIDTH, CANVAS_HEIGHT);
     canvas.style.width = "";
+    canvas.style.height = "";
     return;
   }
 
   if (gameScreenEl.hidden) {
+    setCanvasResolution(CANVAS_WIDTH, CANVAS_HEIGHT);
     canvas.style.width = "";
+    canvas.style.height = "";
     return;
   }
 
@@ -160,8 +173,21 @@ function updateResponsiveLayout() {
     gameGap * ((touchControlsHeight > 0 ? 3 : 2) + (nextLevelButtonEl.hidden ? 0 : 1)) +
     16;
   const availableHeight = Math.max(1, viewportHeight - reservedHeight);
-  const aspectRatio = canvas.width / canvas.height;
-  const fittedWidth = Math.min(640, wrapperWidth, availableHeight * aspectRatio);
+  const landscapeMobile = coarsePointer &&
+    window.matchMedia("(orientation: landscape)").matches;
+  if (landscapeMobile) {
+    const fittedWidth = Math.max(1, Math.floor(wrapperWidth));
+    const fittedHeight = Math.max(1, Math.floor(availableHeight));
+    setCanvasResolution(fittedWidth, fittedHeight);
+    canvas.style.width = `${fittedWidth}px`;
+    canvas.style.height = `${fittedHeight}px`;
+    return;
+  }
+
+  setCanvasResolution(CANVAS_WIDTH, CANVAS_HEIGHT);
+  canvas.style.height = "";
+  const aspectRatio = CANVAS_WIDTH / CANVAS_HEIGHT;
+  const fittedWidth = Math.min(CANVAS_WIDTH, wrapperWidth, availableHeight * aspectRatio);
   const widthStyle = `${Math.max(1, Math.floor(fittedWidth))}px`;
 
   if (canvas.style.width !== widthStyle) canvas.style.width = widthStyle;

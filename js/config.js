@@ -12,6 +12,8 @@ export const CONFIG = {
   mobileMinTileSizePx: 36,
   mobileMaxTileSizePx: 48,
   mobileMaxCameraZoom: 2.4,
+  mobileLandscapeTargetTileRatio: 0.09,
+  mobileLandscapeMaxTileSizePx: 52,
   mobileMinimapCellSize: 8,
   chargeAnimationMs: 520,
   messageDurationMs: 1100,

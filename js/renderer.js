@@ -29,6 +29,12 @@ export class Renderer {
     ctx.restore();
   }
 
+  isMobileCanvas() {
+    return this.canvas.clientWidth > 0 &&
+      (this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint ||
+        window.matchMedia("(pointer: coarse)").matches);
+  }
+
   drawBatteryBackpack(ctx, left, top, stepPhase) {
     const r = (x, y, width, height, color) => {
       ctx.fillStyle = color;
@@ -1125,8 +1131,7 @@ export class Renderer {
   drawChargeMeter(level, game, now) {
     const ctx = this.ctx;
     const { min, max } = level.numberLine;
-    const mobile = this.canvas.clientWidth > 0 &&
-      this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint;
+    const mobile = this.isMobileCanvas();
     const valueCount = max - min + 1;
     const cellWidth = Math.floor(Math.min(44, (this.canvas.width - 24) / valueCount));
     const barX = Math.floor((this.canvas.width - cellWidth * valueCount) / 2);
@@ -1451,8 +1456,7 @@ export class Renderer {
       playerRow = game.move.from.row + (game.move.to.row - game.move.from.row) * eased;
     }
 
-    const mobile = this.canvas.clientWidth > 0 &&
-      this.canvas.clientWidth < CONFIG.mobileCameraBreakpoint;
+    const mobile = this.isMobileCanvas();
     this.camera = mobile
       ? this.getMobileCamera(level, playerCol, playerRow)
       : { zoom: 1, offsetX: 0, offsetY: 0 };
@@ -1524,10 +1528,19 @@ export class Renderer {
   getMobileCamera(level, playerCol, playerRow) {
     const tile = CONFIG.tileSize;
     const renderScale = this.canvas.getBoundingClientRect().width / this.canvas.width;
-    const targetTileSize = Math.max(
-      CONFIG.mobileMinTileSizePx,
-      Math.min(CONFIG.mobileMaxTileSizePx, this.canvas.clientWidth * CONFIG.mobileTargetTileRatio)
-    );
+    const landscape = window.matchMedia("(pointer: coarse) and (orientation: landscape)").matches;
+    const targetTileSize = landscape
+      ? Math.max(
+        CONFIG.mobileMinTileSizePx,
+        Math.min(
+          CONFIG.mobileLandscapeMaxTileSizePx,
+          this.canvas.clientWidth * CONFIG.mobileLandscapeTargetTileRatio
+        )
+      )
+      : Math.max(
+        CONFIG.mobileMinTileSizePx,
+        Math.min(CONFIG.mobileMaxTileSizePx, this.canvas.clientWidth * CONFIG.mobileTargetTileRatio)
+      );
     const zoom = Math.max(
       1,
       Math.min(CONFIG.mobileMaxCameraZoom, targetTileSize / (tile * renderScale))
