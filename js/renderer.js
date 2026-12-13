@@ -1141,6 +1141,43 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawPhaseOneElectricEffect(position, now) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (position.col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + (position.row + 0.5) * tile;
+    const phase = Math.floor(now / 110);
+
+    ctx.save();
+    ctx.lineCap = "butt";
+    ctx.lineJoin = "miter";
+    ctx.globalAlpha = 0.75 + (phase % 2) * 0.25;
+    [-1, 1].forEach((side, index) => {
+      ctx.save();
+      ctx.translate(centerX + side * tile * 0.34, centerY);
+      ctx.scale(side, 1);
+      ctx.beginPath();
+      ctx.moveTo(0, -3);
+      ctx.lineTo(9, -3);
+      ctx.lineTo(9, -6);
+      ctx.lineTo(19, 0);
+      ctx.lineTo(9, 6);
+      ctx.lineTo(9, 3);
+      ctx.lineTo(0, 3);
+      ctx.lineTo(4, 0);
+      ctx.closePath();
+      ctx.shadowColor = "#6eeeff";
+      ctx.shadowBlur = 7;
+      ctx.strokeStyle = "#dfffff";
+      ctx.lineWidth = 2;
+      ctx.fillStyle = "#72efff";
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+
   drawRobotCompartment(position, progress, now) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
@@ -2582,6 +2619,9 @@ export class Renderer {
           shouldRetract,
           shouldRetract ? robotRetractionProgress : 0
         );
+        if (level.goal.type === "key" && !shouldRetract) {
+          this.drawPhaseOneElectricEffect(position, now);
+        }
         if (!shouldRetract) {
           this.drawRobotEnergy(robot, position, robotState, game, now);
         }
