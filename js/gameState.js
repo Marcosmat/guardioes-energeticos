@@ -93,6 +93,8 @@ export function createPuzzleEquations(count = 3) {
     for (let attempt = 0; attempt < 50; attempt++) {
       const first = Math.floor(Math.random() * 15) - 5;
       const second = Math.floor(Math.random() * 15) - 5;
+      const intermediate = first + second;
+      if (intermediate < -9 || intermediate > 9) continue;
       const third = answer - first - second;
       if (third >= -5 && third <= 9) {
         terms = [first, second, third];

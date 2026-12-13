@@ -93,10 +93,10 @@ export const LEVELS = [
       title: "Missão 2: Tiro gelado",
       summary: "Sua arma de laser frio funciona com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
-        "Combine cápsulas com valores negativos",
+        "Aproxime-se das cápsulas e pressione E/AÇÃO para coletá-las",
         "Os robôs aumentam a temperatura da sua arma",
         "Evite contato com os robôs ou com o campo de calor",
-        "'E' / AÇÃO para atirar"
+        "Use 'E' ou 'AÇÃO' para atirar"
       ]
     },
     cells: [
@@ -166,12 +166,12 @@ export const LEVELS = [
       title: "Missão 3: Resgate do Cristal",
       summary: "EQUILIBRE OS ROBÔS PARA LIBERAR O PAINEL DO CRISTAL",
       steps: [
-        "Observe as energias dos robôs das extremidades; elas começam diferentes, e o robô central mostra a diferença;",
-        "Aponte para um robô da extremidade e pressione E ou Ação para emitir uma onda que aumenta sua energia em 1;",
-        "Aumente a energia da extremidade menor até igualar os valores. Quando o robô central chegar a 0, a barreira se abre;",
-        "Aproxime-se do painel piscante e pressione E ou Ação;",
-        "Resolva as três equações usando o teclado numérico da bancada;",
-        "Com todos os dígitos liberados, pressione E ou Ação para resgatar o cristal."
+        "Observe a temperatura dos robôs das extremidades; o robô central mostra a diferença",
+        "Você precisa igualar a temperatura deles, zerando a diferença no robô central para abrir passagem",
+        "Sua arma aumenta a temperatura deles via ondas de radiação...",
+        "Após a barreira abrir, aguarde os robôs se recolherem e vá até o painel",
+        "Descubra a senha que libera o Cristal, resolvendo as continhas",
+        "Libere o Cristal e você poderá teletransportá-lo para sua terra natal"
       ]
     },
     cells: [],

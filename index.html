@@ -68,6 +68,15 @@
           <canvas id="gameCanvas" width="640" height="576"></canvas>
         </div>
       </div>
+      <section class="victory-screen" id="victoryScreen" aria-labelledby="victoryTitle" hidden>
+        <img
+          class="victory-image"
+          src="assets/story/cristalRecuperado.png"
+          alt="Os agentes comemoram juntos a recuperação do Cristal Gemini."
+        />
+        <h1 id="victoryTitle">Parabéns!</h1>
+        <p>O Cristal Gemini foi recuperado e a energia voltou à Terra!</p>
+      </section>
       <button class="primary-button next-level-button" id="nextLevelButton" type="button" data-action="next-level" hidden>Próxima fase</button>
       <nav class="touch-controls" aria-label="Controles de toque">
         <div class="touch-dpad" aria-label="Movimentação">
@@ -87,11 +96,36 @@
       <header class="console-header">
         <div>
           <p>ESTAÇÃO GEMINI</p>
-          <h2 id="consoleTitle">Liberação do cristal</h2>
+          <h2 id="consoleTitle">Painel de Liberação do Cristal</h2>
         </div>
         <button class="console-back-button" type="button" data-action="close-console">VOLTAR</button>
       </header>
       <div class="console-layout">
+        <div class="console-assist-meter">
+          <div class="console-assist-heading">
+            <label for="crystalAssistSlider">RÉGUA AUXILIAR</label>
+            <output id="crystalAssistValue" for="crystalAssistSlider">0</output>
+          </div>
+          <div class="console-assist-track">
+            <input
+              class="console-assist-slider"
+              id="crystalAssistSlider"
+              type="range"
+              min="-9"
+              max="9"
+              step="1"
+              value="0"
+              aria-label="Ponteiro auxiliar, de menos nove a mais nove"
+            />
+            <div class="console-assist-scale" aria-hidden="true">
+              <span>-9</span><span>-8</span><span>-7</span><span>-6</span><span>-5</span>
+              <span>-4</span><span>-3</span><span>-2</span><span>-1</span><span>0</span>
+              <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+              <span>6</span><span>7</span><span>8</span><span>9</span>
+            </div>
+            <span class="console-assist-pointer" id="consoleAssistPointer" aria-hidden="true"></span>
+          </div>
+        </div>
         <section class="first-person-view" aria-label="Visão em primeira pessoa da câmara do cristal">
           <div class="crystal-window">
             <svg class="crystal-circuit-board" viewBox="0 0 640 360" preserveAspectRatio="none" aria-hidden="true">
@@ -188,7 +222,7 @@
               <span></span><span></span><span></span>
             </div>
           </div>
-          <p>VISUALIZAÇÃO DO CRISTAL GEMINI</p>
+          <p>CRISTAL GEMINI</p>
         </section>
         <section class="console-workspace" aria-label="Painel de equações">
           <p class="console-progress" id="consoleProgress" aria-live="polite"></p>
@@ -213,7 +247,7 @@
             <button type="button" data-action="console-enter">ENTER</button>
           </div>
           <button class="console-release-button" id="activateCrystalButton" type="button" data-action="activate-crystal" hidden>
-            LIBERAR CRISTAL <span>E / AÇÃO</span>
+            LIBERAR CRISTAL
           </button>
         </section>
       </div>

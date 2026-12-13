@@ -8,7 +8,8 @@ export class InputHandler {
 
     window.addEventListener("keydown", (e) => {
       const code = e.code;
-      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+      const isRangeSlider = e.target instanceof HTMLInputElement && e.target.type === "range";
+      if (!isRangeSlider && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
         e.preventDefault();
       }
       if (!this.keysDown.has(code)) {

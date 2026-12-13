@@ -957,7 +957,7 @@ export class Renderer {
     }
   }
 
-  drawRobot(robot, position, poweredDown = false) {
+  drawRobot(robot, position, poweredDown = false, sinkProgress = 0) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const screenX = Math.round(CONFIG.levelMapOffsetX + position.col * tile);
@@ -973,9 +973,16 @@ export class Renderer {
     const armorDark = poweredDown ? "#454c4f" : isCentralRobot ? "#451b2b" : isThermalRobot ? "#5d2635" : "#263f4c";
     const scale = tile / 64 * (isCentralRobot ? 1.24 : 1);
     const robotSize = 64 * scale;
+    const descent = smoothstep((sinkProgress - 0.18) / 0.82);
+    const robotScale = 1 - descent * 0.45;
+    const fade = smoothstep((sinkProgress - 0.58) / 0.42);
     ctx.save();
-    ctx.translate(screenX + (tile - robotSize) / 2, screenY + (tile - robotSize) / 2);
-    ctx.scale(scale, scale);
+    ctx.globalAlpha *= 1 - fade;
+    ctx.translate(
+      screenX + (tile - robotSize * robotScale) / 2,
+      screenY + (tile - robotSize * robotScale) / 2 + descent * tile * 0.62
+    );
+    ctx.scale(scale * robotScale, scale * robotScale);
     const x = 0;
     const y = 0;
     if (isCentralRobot) {
@@ -1114,6 +1121,50 @@ export class Renderer {
       32,
       49
     );
+    ctx.restore();
+  }
+
+  drawRobotCompartment(position, progress, now) {
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const x = CONFIG.levelMapOffsetX + position.col * tile;
+    const y = CONFIG.levelMapOffsetY + position.row * tile;
+    const opening = smoothstep(progress / 0.38);
+    const panelSlide = opening * tile * 0.12;
+    const panelAlpha = 1 - opening;
+    const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+
+    ctx.save();
+    ctx.fillStyle = "#07131c";
+    ctx.beginPath();
+    ctx.moveTo(x + 5, y + 24);
+    ctx.lineTo(x + tile - 5, y + 24);
+    ctx.lineTo(x + tile - 11, y + tile - 3);
+    ctx.lineTo(x + 11, y + tile - 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#5e7d89";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#12313d";
+    ctx.fillRect(x + 12, y + 29, tile - 24, tile - 34);
+    ctx.fillStyle = "#55d9e8";
+    ctx.globalAlpha = opening * (0.45 + pulse * 0.4);
+    ctx.fillRect(x + 14, y + 31, 2, tile - 38);
+    ctx.fillRect(x + tile - 16, y + 31, 2, tile - 38);
+
+    ctx.globalAlpha = panelAlpha;
+    ctx.fillStyle = "#526c78";
+    ctx.fillRect(x + 6 - panelSlide, y + 27, tile / 2 - 7, 11);
+    ctx.fillRect(x + tile / 2 + panelSlide, y + 27, tile / 2 - 7, 11);
+    ctx.strokeStyle = "#c1d9df";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 6 - panelSlide, y + 27, tile / 2 - 7, 11);
+    ctx.strokeRect(x + tile / 2 + panelSlide, y + 27, tile / 2 - 7, 11);
+    ctx.fillStyle = "#d5a95b";
+    ctx.fillRect(x + 10 - panelSlide, y + 30, 4, 2);
+    ctx.fillRect(x + tile - 14 + panelSlide, y + 30, 4, 2);
     ctx.restore();
   }
 
@@ -1367,26 +1418,37 @@ export class Renderer {
       ctx.fillText(label, x + (cellWidth - 2) / 2, barY + 17);
     }
 
-    const drawPointer = (x, y, color, pointsDown) => {
+    const drawPointer = (x, color, pointsDown) => {
+      const baseY = pointsDown ? barY - 5 : barY + barHeight + 5;
+      const tipY = pointsDown ? barY + 8 : barY + barHeight - 8;
+      const halfWidth = 9;
+      const drawShape = () => {
+        ctx.beginPath();
+        ctx.moveTo(x, tipY);
+        ctx.lineTo(x - halfWidth, baseY);
+        ctx.lineTo(x + halfWidth, baseY);
+        ctx.closePath();
+      };
+
+      ctx.save();
       ctx.fillStyle = color;
       ctx.shadowColor = color;
-      ctx.shadowBlur = 7;
-      ctx.beginPath();
-      if (pointsDown) {
-        ctx.moveTo(x, y + 8);
-        ctx.lineTo(x - 5, y);
-        ctx.lineTo(x + 5, y);
-      } else {
-        ctx.moveTo(x, y - 8);
-        ctx.lineTo(x - 5, y);
-        ctx.lineTo(x + 5, y);
-      }
-      ctx.closePath();
+      ctx.shadowBlur = 14;
+      drawShape();
       ctx.fill();
       ctx.shadowBlur = 0;
+      ctx.strokeStyle = "#07131c";
+      ctx.lineWidth = 4;
+      drawShape();
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5;
+      drawShape();
+      ctx.stroke();
+      ctx.restore();
     };
-    drawPointer(leftX, barY - 2, leftColor, true);
-    drawPointer(rightX, barY + barHeight + 8, rightColor, false);
+    drawPointer(leftX, leftColor, true);
+    drawPointer(rightX, rightColor, false);
     ctx.restore();
   }
 
@@ -2159,6 +2221,42 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawPlayerShock(col, row, now, stunnedUntil) {
+    if (stunnedUntil <= now) return;
+    const elapsed = CONFIG.robot.laserStunMs - (stunnedUntil - now);
+    if (elapsed < 0 || elapsed > CONFIG.robot.laserStunMs) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + (row + 0.5) * tile;
+    const flicker = 0.55 + Math.abs(Math.sin(now / 24)) * 0.45;
+    ctx.save();
+    ctx.globalAlpha = flicker;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    for (let bolt = 0; bolt < 4; bolt++) {
+      const angle = bolt * Math.PI / 2 + now / 180;
+      const radius = tile * 0.34;
+      ctx.beginPath();
+      ctx.moveTo(centerX + Math.cos(angle) * radius * 0.35, centerY + Math.sin(angle) * radius * 0.35);
+      for (let segment = 1; segment <= 3; segment++) {
+        const distance = radius * segment / 3;
+        const jitter = Math.sin(now / 19 + bolt * 2 + segment * 3) * tile * 0.09;
+        ctx.lineTo(
+          centerX + Math.cos(angle) * distance + Math.cos(angle + Math.PI / 2) * jitter,
+          centerY + Math.sin(angle) * distance + Math.sin(angle + Math.PI / 2) * jitter
+        );
+      }
+      ctx.strokeStyle = "#d9ffff";
+      ctx.shadowColor = "#36dfff";
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   drawShatterEffect(position, destroyedAt, now) {
     const elapsed = now - destroyedAt;
     if (elapsed < 0 || elapsed > 700) return;
@@ -2265,6 +2363,12 @@ export class Renderer {
       }
     }
 
+    const crystalRetractionProgress = game.crystalBalanceComplete &&
+      game.crystalBarrierOpenedAt !== null
+      ? Math.min(1, Math.max(0,
+        (now - game.crystalBarrierOpenedAt) / CONFIG.crystalRobotRetractionMs))
+      : 0;
+
     this.drawCrystalConduits(level, robots, game, now);
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt === null) this.drawHeatField(robot, position, now);
@@ -2273,22 +2377,36 @@ export class Renderer {
     this.drawBench(level, game, now);
     this.drawCrystal(level, now, game);
     game.cells.forEach((cell) => {
-      this.drawButton(cell);
+      if (level.goal.type !== "freeze-guardian") this.drawButton(cell);
       if (cell.ready) this.drawEnergy(cell, now);
       else this.drawChargingCell(cell, now);
     });
+    if (level.goal.type === "restore-crystal" && game.crystalBalanceComplete) {
+      robots.forEach(({ robot, position }) => {
+        if (robot.balanceRole) {
+          this.drawRobotCompartment(position, crystalRetractionProgress, now);
+        }
+      });
+    }
 
     if (level.goal.type === "key" && game.keySpawned && !game.hasKey) {
       this.drawKey(level.key.col, level.key.row, now);
     }
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt === null) {
+        if (robot.balanceRole && game.crystalBalanceComplete &&
+            crystalRetractionProgress >= 1) return;
         this.drawRobot(
           robot,
           position,
-          Boolean(robot.balanceRole) && game.crystalBalanceComplete
+          Boolean(robot.balanceRole) && game.crystalBalanceComplete,
+          robot.balanceRole && game.crystalBalanceComplete
+            ? crystalRetractionProgress
+            : 0
         );
-        this.drawRobotEnergy(robot, position, robotState, game, now);
+        if (!game.crystalBalanceComplete) {
+          this.drawRobotEnergy(robot, position, robotState, game, now);
+        }
       } else {
         this.drawShatterEffect(position, robotState.destroyedAt, now);
       }
@@ -2331,11 +2449,12 @@ export class Renderer {
     if (level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal") {
       this.drawIceWeapon(game.playerPos, game.facing);
     }
+    this.drawPlayerShock(playerCol, playerRow, now, game.playerStunnedUntil);
     this.drawPlayerIndicator(playerCol, playerRow, now);
     this.drawFloatingTexts(game.messages, now);
     ctx.restore();
 
-    if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robots);
+    if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robots, now);
     if (screen === "WON") this.drawVictoryOverlay(level, hasNextLevel);
   }
 
@@ -2381,7 +2500,7 @@ export class Renderer {
     };
   }
 
-  drawMinimap(level, game, playerCol, playerRow, robots) {
+  drawMinimap(level, game, playerCol, playerRow, robots, now) {
     const ctx = this.ctx;
     const cellSize = CONFIG.mobileMinimapCellSize;
     const padding = 8;
@@ -2474,6 +2593,9 @@ export class Renderer {
     }
     robots.forEach(({ robot, position, state: robotState }) => {
       if (robotState.destroyedAt !== null) return;
+      if (robot.balanceRole && game.crystalBalanceComplete &&
+          game.crystalBarrierOpenedAt !== null &&
+          now - game.crystalBarrierOpenedAt >= CONFIG.crystalRobotRetractionMs) return;
       ctx.fillStyle = robot.balanceRole && game.crystalBalanceComplete
         ? "#879196"
         : robot.kind === "heater" || robot.kind === "laser-guard" || robot.balanceRole

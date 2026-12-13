@@ -63,6 +63,7 @@ export const CONFIG = {
   },
   crystalTeleportMs: 3200,
   crystalConduitDischargeMs: 900,
+  crystalRobotRetractionMs: 1800,
   energyWaveDurationMs: 560,
   audio: {
     enabled: true,
