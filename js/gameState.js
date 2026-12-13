@@ -8,6 +8,7 @@ export function createGameState(level, now) {
     move: null,
     readyAt: 0,
     destroyedAt: null,
+    retractionPosition: null,
     energy: null
   }));
   if (level.goal.type === "restore-crystal") {
@@ -71,6 +72,7 @@ export function createGameState(level, now) {
     energyWave: null,
     crystalBalanceComplete: false,
     crystalBarrierOpenedAt: null,
+    robotRetractionStartedAt: null,
     guardLasers: [],
     playerStunnedUntil: 0,
     crystalReleasedAt: null,

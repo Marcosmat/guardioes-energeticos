@@ -124,7 +124,7 @@ function renderConsole() {
   const complete = puzzle.complete;
   const activeNumber = Math.min(puzzle.currentIndex + 1, puzzle.equations.length);
   consoleProgressEl.textContent = complete
-    ? `CÓDIGO LIBERADO: ${puzzle.equations.map((equation) => equation.answer).join("")}`
+    ? `SENHA CORRETA!`
     : `Resolva para achar o dígito ${activeNumber} da senha:`;
   consolePromptEl.textContent = complete ? "SENHA" : `RESPOSTA ${activeNumber}`;
   consoleEntryEl.textContent = complete
@@ -796,11 +796,33 @@ function fireLaser(level, now) {
     const guardianPosition = getRobotPosition(game, level, guardianIndex);
     if (guardianPosition.col === col && guardianPosition.row === row) {
       guardianHit = { col, row };
-      game.robots.forEach((robotState) => {
-        if (robotState.destroyedAt === null) robotState.destroyedAt = now;
-      });
-      game.exitUnlocked = true;
     }
+  }
+
+  if (guardianHit) {
+    game.robotRetractionStartedAt = now;
+    game.robots.forEach((robotState, index) => {
+      if (robotState.destroyedAt !== null) return;
+      const robot = robots[index];
+      let position = robot.route[robotState.routeIndex];
+      if (robotState.move) {
+        const progress = Math.min(1, Math.max(
+          0,
+          (now - robotState.move.startedAt) / CONFIG.robot.moveDurationMs
+        ));
+        const eased = progress * progress * (3 - 2 * progress);
+        position = {
+          col: robotState.move.from.col +
+            (robotState.move.to.col - robotState.move.from.col) * eased,
+          row: robotState.move.from.row +
+            (robotState.move.to.row - robotState.move.from.row) * eased
+        };
+      }
+      robotState.retractionPosition = { ...position };
+      robotState.move = null;
+      robotState.destroyedAt = now;
+    });
+    game.exitUnlocked = true;
   }
 
   game.laser = {
@@ -891,6 +913,7 @@ function fireEnergyWave(level, now) {
 
   if (game.crystalBalanceComplete) {
     game.crystalBarrierOpenedAt = now;
+    game.robotRetractionStartedAt = now;
     game.exitUnlocked = true;
     addMessage(game.playerPos.col, game.playerPos.row, "EQUILÍBRIO! BARREIRA ABERTA", "positive", now);
     addMessage(
@@ -1108,8 +1131,8 @@ function updatePlaying(now) {
   }
 
   const crystalSentriesRetracted = game.crystalBalanceComplete &&
-    game.crystalBarrierOpenedAt !== null &&
-    now - game.crystalBarrierOpenedAt >= CONFIG.crystalRobotRetractionMs;
+    game.robotRetractionStartedAt !== null &&
+    now - game.robotRetractionStartedAt >= CONFIG.crystalRobotRetractionMs;
   if (level.goal.type === "restore-crystal" &&
       !crystalSentriesRetracted &&
       getRobotDefinitions(level).some((robot, index) => {
