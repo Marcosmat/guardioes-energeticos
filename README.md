@@ -1,5 +1,7 @@
 # Guardiões Energéticos
 
+Documentação ampliada: [Documento pedagógico e técnico](DOCUMENTO_PEDAGOGICO_TECNICO.md).
+
 Jogo educacional em HTML5 Canvas e JavaScript, com pixel art. Para executar, abra `index.html` em um navegador.
 
 ## Organização

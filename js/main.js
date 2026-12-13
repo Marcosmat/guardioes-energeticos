@@ -255,7 +255,7 @@ function updateConsoleAssistMeter() {
   Array.from(cells).forEach((cell, cellIndex) => {
     cell.classList.toggle("is-current", cellIndex === index);
   });
-  consoleAssistValueEl.textContent = value > 0 ? `+${value}` : `${value}`;
+  consoleAssistValueEl.textContent = `${value}`;
 }
 
 consoleAssistSliderEl.addEventListener("input", updateConsoleAssistMeter);
@@ -499,8 +499,8 @@ function updateHud() {
     ${level.goal.type === "key" ? `<span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>` : ""}
     <span>Agente: <strong>${char.name}</strong></span>
     <span>${level.goal.type === "key"
-      ? `FORME <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PONTOS PARA AVANÇAR`
-      : `ALCANCE <b>EXATAMENTE</b> <strong>${targetCharge}</strong> PARA DISPARAR`}</span>
+      ? `FORME <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PONTOS PARA AVANÇAR`
+      : `ALCANCE <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PARA DISPARAR`}</span>
   `;
   missionHelpButtonEl.hidden = !level.mission;
   missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
@@ -510,7 +510,7 @@ function updateHud() {
       : "Fase concluída • R para reiniciar • Esc para voltar ao menu"
     : level.goal.type === "key"
       ? `Mova-se com as setas • Libere energia com E ou Ação sobre botão vermelho • Esc: menu`
-      : `Setas: mover • Aproxime-se da cápsula e pressione E/Ação para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
+      : `Setas: mover • Aproxime-se da cápsula e pressione "E"/"Ação" para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
 }
 
 function isNear(position, target) {
@@ -833,7 +833,9 @@ function fireLaser(level, now) {
   applyChargeDelta(game, -game.charge, level, now);
   game.chargeFeedback.text = "DISPARO: CARGA VOLTOU A 0";
   if (guardianHit) {
-    addMessage(guardianHit.col, guardianHit.row, "CONGELADO!", "positive", now);
+    addMessage(guardianHit.col, guardianHit.row, "DESATIVADO!", "positive", now);
+  } else {
+    addMessage(game.playerPos.col, game.playerPos.row, "LASER NÃO ACERTOU • Aponte para o robô central", "warn", now);
   }
   assets.playSound("select");
 }
@@ -1034,8 +1036,10 @@ function updatePlaying(now) {
   fireGuardLasers(level, now);
   if (input.wasPressed("KeyE")) {
     if (level.goal.type === "freeze-guardian") {
-      if (!collectNearbyCapsule(now) && game.charge === level.goal.targetCharge) {
+      if (game.charge === level.goal.targetCharge) {
         fireLaser(level, now);
+      } else {
+        collectNearbyCapsule(now);
       }
     } else if (level.goal.type === "restore-crystal") {
       if (level.bench && isNear(game.playerPos, level.bench)) {

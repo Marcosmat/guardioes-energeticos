@@ -24,7 +24,7 @@ export const LEVELS = [
     goal: { type: "key", targetCharge: 10 },
     mission: {
       title: "Missão 1: Infiltração",
-      summary: "SOME EXATAMENTE 10 PONTOS NA BARRA",
+      summary: "SOME EXATAMENTE 10 PONTOS NA BARRA PARA MATERIALIZAR A CHAVE DE ACESSO",
       steps: [
         "Aperte o botão vermelho (letra \"E\" ou botão \"Ação\") para liberar uma energia",
         "Junte energias que resultam no valor de soma 10",
@@ -93,12 +93,13 @@ export const LEVELS = [
       title: "Missão 2: Tiro gelado",
       summary: "Sua arma de laser frio funciona com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
-        "Aproxime-se das cápsulas e pressione E/AÇÃO para coletá-las",
+        "Aproxime-se das cápsulas e pressione \"E\"/\"AÇÃO\" para coletá-las",
         "Os robôs aumentam a temperatura da sua arma",
         "Evite contato com os robôs ou com o campo de calor",
         "Use 'E' ou 'AÇÃO' para atirar",
         "Após atingir o robô central, aguarde os robôs se recolherem e siga para a saída"
       ]
+
     },
     cells: [
       { id: "gas-a", col: 3, row: 2, value: -1, button: { col: 4, row: 2 } },

@@ -1499,7 +1499,7 @@ export class Renderer {
     }
   }
 
-  drawCrystalBalanceBar(level, game) {
+  drawCrystalBalanceBar(level, game, now) {
     if (game.crystalReleasedAt !== null) return;
     const robots = level.robots || [];
     const leftIndex = robots.findIndex((robot) => robot.balanceRole === "left");
@@ -1535,7 +1535,7 @@ export class Renderer {
     for (let value = min; value <= max; value++) {
       const index = value - min;
       const x = barX + index * cellWidth;
-      const label = value > 0 ? `+${value}` : `${value}`;
+      const label = `${value}`;
       const needsLightText = value <= -7 || value >= 7;
       ctx.fillStyle = TEMPERATURE_COLORS[value + 10];
       ctx.fillRect(x, barY, cellWidth - 2, barHeight);
@@ -1559,7 +1559,11 @@ export class Renderer {
       ctx.fillText(label, x + (cellWidth - 2) / 2, barY + 17);
     }
 
-    const drawPointer = (x, color, pointsDown) => {
+    const drawPointer = (x, color, pointsDown, shouldBlink, now) => {
+      ctx.save();
+      if (shouldBlink && Math.floor(now / 420) % 2 === 0) {
+        ctx.globalAlpha = 0.42;
+      }
       const baseY = pointsDown ? barY - 5 : barY + barHeight + 5;
       const tipY = pointsDown ? barY + 8 : barY + barHeight - 8;
       const halfWidth = 9;
@@ -1571,7 +1575,6 @@ export class Renderer {
         ctx.closePath();
       };
 
-      ctx.save();
       ctx.fillStyle = color;
       ctx.shadowColor = color;
       ctx.shadowBlur = 14;
@@ -1588,8 +1591,8 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     };
-    drawPointer(leftX, leftColor, true);
-    drawPointer(rightX, rightColor, false);
+    drawPointer(leftX, leftColor, true, true, now);
+    drawPointer(rightX, rightColor, false, true, now);
     ctx.restore();
   }
 
@@ -2087,7 +2090,7 @@ export class Renderer {
       ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.fillText(
-        level.goal.type === "key" ? "ENERGIA DA SUA BATERIA:" : "TEMPERATURA DA SUA ARMA:",
+        level.goal.type === "key" ? "B A T E R I A  D E  M A T E R I A L I Z A Ç Ã O:" : "T E M P E R A T U R A  D A  S U A  A R M A:",
         this.canvas.width / 2,
         13
       );
@@ -2118,7 +2121,7 @@ export class Renderer {
       const needsLightText = level.goal.type === "freeze-guardian" &&
         (value <= -7 || value >= 7);
       ctx.fillStyle = needsLightText ? "#ffffff" : "#101922";
-      const label = value > 0 ? `+${value}` : `${value}`;
+      const label = `${value}`;
       const maxFontSize = Math.floor(barHeight * 0.82);
       ctx.font = `900 ${maxFontSize}px 'Arial Black', Arial, sans-serif`;
       const availableTextWidth = cellWidth - 6;
@@ -2160,7 +2163,7 @@ export class Renderer {
 
     const pointerX = Math.round(cellCenter(Math.max(min, Math.min(max, indicator))));
     const chargeX = Math.round(cellCenter(Math.max(min, Math.min(max, game.charge))));
-    const chargeText = game.charge > 0 ? `+${game.charge}` : `${game.charge}`;
+    const chargeText = `${game.charge}`;
     const badgeWidth = mobile ? 56 : 46;
     const badgeHeight = mobile ? 21 : 18;
     const badgeY = mobile ? 14 : 18;
@@ -2198,10 +2201,19 @@ export class Renderer {
         ctx.fillRect(pointerX - 6, 40, 12, 2);
         ctx.fillRect(pointerX - 3, 43, 6, 2);
       } else {
-        ctx.fillRect(pointerX - 2, 36, 4, 4);
-        ctx.fillRect(pointerX - 5, 39, 10, 3);
-        ctx.fillStyle = CONFIG.colors.accent;
-        ctx.fillRect(pointerX - 8, 41, 16, 3);
+        ctx.beginPath();
+        ctx.moveTo(pointerX - 9, 36);
+        ctx.lineTo(pointerX + 9, 36);
+        ctx.lineTo(pointerX + 9, 43);
+        ctx.lineTo(pointerX + 5, 43);
+        ctx.lineTo(pointerX, 49);
+        ctx.lineTo(pointerX - 5, 43);
+        ctx.lineTo(pointerX - 9, 43);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#07131c";
+        ctx.lineWidth = 2;
+        ctx.stroke();
       }
     }
 
@@ -2350,26 +2362,36 @@ export class Renderer {
     ctx.restore();
   }
 
-  drawPlayerIndicator(col, row, now) {
+  drawPlayerIndicator(col, row, facing, now) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const centerX = CONFIG.levelMapOffsetX + (col + 0.5) * tile;
     const bob = Math.round(Math.sin(now / 180) * 2);
     const arrowY = CONFIG.levelMapOffsetY + row * tile - 23 + bob;
+    const rotation = facing === "up"
+      ? Math.PI
+      : facing === "left"
+        ? Math.PI / 2
+        : facing === "right"
+          ? -Math.PI / 2
+          : 0;
+
     ctx.save();
     ctx.globalAlpha = Math.floor(now / 320) % 2 === 0 ? 1 : 0.4;
+    ctx.translate(centerX, arrowY);
+    ctx.rotate(rotation);
     ctx.fillStyle = "#07131c";
-    ctx.fillRect(centerX - 3, arrowY, 6, 8);
-    ctx.fillRect(centerX - 9, arrowY + 6, 18, 4);
-    ctx.fillRect(centerX - 7, arrowY + 10, 14, 4);
-    ctx.fillRect(centerX - 5, arrowY + 14, 10, 3);
-    ctx.fillRect(centerX - 2, arrowY + 17, 4, 2);
+    ctx.fillRect(-3, 0, 6, 8);
+    ctx.fillRect(-9, 6, 18, 4);
+    ctx.fillRect(-7, 10, 14, 4);
+    ctx.fillRect(-5, 14, 10, 3);
+    ctx.fillRect(-2, 17, 4, 2);
     ctx.fillStyle = "#ffcf63";
-    ctx.fillRect(centerX - 1, arrowY + 1, 2, 6);
-    ctx.fillRect(centerX - 7, arrowY + 7, 14, 2);
-    ctx.fillRect(centerX - 5, arrowY + 9, 10, 4);
-    ctx.fillRect(centerX - 3, arrowY + 13, 6, 3);
-    ctx.fillRect(centerX - 1, arrowY + 16, 2, 2);
+    ctx.fillRect(-1, 1, 2, 6);
+    ctx.fillRect(-7, 7, 14, 2);
+    ctx.fillRect(-5, 9, 10, 4);
+    ctx.fillRect(-3, 13, 6, 3);
+    ctx.fillRect(-1, 16, 2, 2);
     ctx.restore();
   }
 
@@ -2455,7 +2477,7 @@ export class Renderer {
     this.minimapBounds = null;
     if (level.goal.type === "restore-crystal") {
       this.drawCrystalProgress(game, now);
-      this.drawCrystalBalanceBar(level, game);
+      this.drawCrystalBalanceBar(level, game, now);
     } else {
       this.drawChargeMeter(level, game, now);
     }
@@ -2610,7 +2632,7 @@ export class Renderer {
       this.drawIceWeapon(game.playerPos, game.facing);
     }
     this.drawPlayerShock(playerCol, playerRow, now, game.playerStunnedUntil);
-    this.drawPlayerIndicator(playerCol, playerRow, now);
+    this.drawPlayerIndicator(playerCol, playerRow, game.facing, now);
     this.drawFloatingTexts(game.messages, now);
     ctx.restore();
 
@@ -2808,7 +2830,8 @@ export class Renderer {
     );
     ctx.fillStyle = CONFIG.colors.amber;
     ctx.fillText(
-      hasNextLevel ? "PRÓXIMA FASE ABAIXO • R: REINICIAR" : "R: REINICIAR   •   Esc: menu",
+     hasNextLevel ? "\"R\" para REINICIAR" : "\"R\" para REINICIAR   •   Esc: menu",
+
       this.canvas.width / 2,
       274
     );
