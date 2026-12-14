@@ -1505,7 +1505,7 @@ export class Renderer {
 
   drawCrystalProgress(game, now) {
     const ctx = this.ctx;
-    const label = "DÍGITOS DO CRISTAL";
+    const label = "CRISTAL BLOQUEADO";
     const cellWidth = 58;
     const gap = 8;
     const totalWidth = cellWidth * 3 + gap * 2;

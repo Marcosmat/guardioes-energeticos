@@ -53,6 +53,7 @@ const consoleAssistValueEl = document.getElementById("crystalAssistValue");
 const consoleAssistScaleEl = document.querySelector(".console-assist-scale");
 const consoleAssistPointerEl = document.getElementById("consoleAssistPointer");
 const activateCrystalButtonEl = document.getElementById("activateCrystalButton");
+const consoleHelpModalEl = document.getElementById("consoleHelpModal");
 const appEl = document.querySelector(".app");
 const gameScreenStyleTarget = document.querySelector(".game-screen");
 const canvasWrapperEl = document.querySelector(".canvas-wrapper");
@@ -140,9 +141,23 @@ function setConsoleOpen(open) {
   state.game.consoleOpen = open;
   consoleScreenEl.hidden = !open;
   document.body.classList.toggle("console-open", open);
+  if (!open) {
+    setConsoleHelpModal(false);
+  } else {
+    setConsoleHelpModal(true);
+  }
   if (open) {
     renderConsole();
-    consoleScreenEl.querySelector("[data-action='close-console']").focus({ preventScroll: true });
+  }
+}
+
+function setConsoleHelpModal(open) {
+  consoleHelpModalEl.hidden = !open;
+  if (open) {
+    consoleHelpModalEl.querySelector("[data-action='close-console-help']")
+      .focus({ preventScroll: true });
+  } else if (!consoleScreenEl.hidden) {
+    document.getElementById("consoleHelpButton").focus({ preventScroll: true });
   }
 }
 
@@ -222,7 +237,7 @@ function submitConsoleAnswer() {
   }
   if (result === "correct" || result === "complete") {
     puzzle.feedback = result === "complete"
-      ? "TODOS OS DÍGITOS LIBERADOS"
+      ? "C R I S T A L   L I B E R A D O"
       : "DÍGITO CORRETO";
     assets.playSound("select");
   } else {
@@ -602,6 +617,14 @@ document.addEventListener("click", (event) => {
       setConsoleOpen(false);
       assets.playSound("select");
       break;
+    case "open-console-help":
+      setConsoleHelpModal(true);
+      assets.playSound("select");
+      break;
+    case "close-console-help":
+      setConsoleHelpModal(false);
+      assets.playSound("select");
+      break;
     case "console-digit":
       if (state.screen === "PLAYING" && state.game.consoleOpen) {
         enterConsoleDigit(actionButton.dataset.digit);
@@ -697,11 +720,86 @@ function collectNearbyCapsule(now) {
   return true;
 }
 
+function shockPlayerAwayFromSentry(level, robotPosition, robotIndex, now) {
+  const game = state.game;
+  const robotState = game.robots[robotIndex];
+  const from = { ...game.playerPos };
+
+  let colDirection = Math.sign(game.playerPos.col - robotPosition.col);
+  let rowDirection = Math.sign(game.playerPos.row - robotPosition.row);
+  if (colDirection === 0 && rowDirection === 0) {
+    const oppositeFacing = {
+      up: { col: 0, row: 1 },
+      down: { col: 0, row: -1 },
+      left: { col: 1, row: 0 },
+      right: { col: -1, row: 0 }
+    }[game.facing] || { col: 0, row: 1 };
+    colDirection = oppositeFacing.col;
+    rowDirection = oppositeFacing.row;
+  }
+
+  const candidateOffsets = [
+    { col: colDirection * 2, row: rowDirection * 2 },
+    { col: colDirection, row: rowDirection },
+    { col: -rowDirection * 2, row: colDirection * 2 },
+    { col: rowDirection * 2, row: -colDirection * 2 },
+    { col: -rowDirection, row: colDirection },
+    { col: rowDirection, row: -colDirection }
+  ];
+
+  const occupiedRobotTile = (position) => getRobotDefinitions(level).some((robot, index) => {
+    if (game.robots[index].destroyedAt !== null) return false;
+    const positionOnMap = getRobotPosition(game, level, index);
+    return positionOnMap.col === position.col && positionOnMap.row === position.row;
+  });
+
+  let destination = null;
+  for (const offset of candidateOffsets) {
+    const candidate = {
+      col: from.col + offset.col,
+      row: from.row + offset.row
+    };
+    if (candidate.row < 0 || candidate.row >= level.rows ||
+        candidate.col < 0 || candidate.col >= level.cols) continue;
+    if (level.map[candidate.row][candidate.col] === "#" ||
+        level.map[candidate.row][candidate.col] === "X" ||
+        level.map[candidate.row][candidate.col] === " ") continue;
+    if (occupiedRobotTile(candidate)) continue;
+    if (level.crystal && candidate.col === level.crystal.col && candidate.row === level.crystal.row) continue;
+    destination = candidate;
+    break;
+  }
+
+  if (!destination) destination = from;
+  game.playerPos = destination;
+  game.move = destination.col === from.col && destination.row === from.row
+    ? null
+    : { from, to: destination, startedAt: now };
+  game.stepPhase = game.stepPhase === 0 ? 1 : 0;
+  game.playerStunnedUntil = now + CONFIG.robot.laserStunMs;
+  robotState.readyAt = now + CONFIG.robot.collisionCooldownMs;
+  addMessage(destination.col, destination.row, "CHOQUE ELÉTRICO!", "negative", now);
+  assets.playSound("step");
+}
+
 function checkRobotCollisions(level, now) {
   const game = state.game;
   getRobotDefinitions(level).forEach((robot, index) => {
     const robotState = game.robots[index];
-    if (robot.kind === "laser-guard" || robot.balanceRole) return;
+    if (robotState.destroyedAt !== null) return;
+    if (robot.kind === "laser-guard" || robot.balanceRole) {
+      if (level.goal.type !== "restore-crystal") return;
+      const sentriesRetracted = game.crystalBalanceComplete &&
+        game.robotRetractionStartedAt !== null &&
+        now - game.robotRetractionStartedAt >= CONFIG.crystalRobotRetractionMs;
+      if (sentriesRetracted || now < robotState.readyAt) return;
+      const robotPosition = getRobotPosition(game, level, index);
+      if (robotPosition.col === game.playerPos.col &&
+          robotPosition.row === game.playerPos.row) {
+        shockPlayerAwayFromSentry(level, robotPosition, index, now);
+      }
+      return;
+    }
     if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index)) return;
 
     const robotPosition = getRobotPosition(game, level, index);
@@ -984,7 +1082,8 @@ function enterTile(level, col, row, now) {
 
 function updatePlaying(now) {
   if (input.wasPressed("Escape")) {
-    if (state.game && state.game.consoleOpen) setConsoleOpen(false);
+    if (!consoleHelpModalEl.hidden) setConsoleHelpModal(false);
+    else if (state.game && state.game.consoleOpen) setConsoleOpen(false);
     else if (state.missionModalOpen) setMissionModal(false);
     else returnToMenu();
     return;
@@ -999,6 +1098,7 @@ function updatePlaying(now) {
     return;
   }
   if (state.screen !== "PLAYING") return;
+  if (!consoleHelpModalEl.hidden) return;
   const level = getCurrentLevel();
   const game = state.game;
   if (game.consoleOpen) {
@@ -1143,13 +1243,16 @@ function updatePlaying(now) {
         const position = getRobotPosition(game, level, index);
         return position.col === nextCol && position.row === nextRow;
       })) {
-    addMessage(
-      nextCol,
-      nextRow,
-      game.crystalBalanceComplete ? "ROBÔS SE RECOLHENDO" : "SENTINELA BLOQUEANDO",
-      "warn",
-      now
-    );
+    const robotIndex = getRobotDefinitions(level).findIndex((robot, index) => {
+      const position = getRobotPosition(game, level, index);
+      return position.col === nextCol && position.row === nextRow;
+    });
+    if (game.crystalBalanceComplete) {
+      addMessage(nextCol, nextRow, "ROBÔS SE RECOLHENDO", "warn", now);
+    } else {
+      const robotPosition = getRobotPosition(game, level, robotIndex);
+      shockPlayerAwayFromSentry(level, robotPosition, robotIndex, now);
+    }
     return;
   }
 

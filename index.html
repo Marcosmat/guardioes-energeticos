@@ -35,7 +35,7 @@
           alt="As três camadas da Cidade dos robôs e o Cristal Gemini"
         />
 <p class="mission-intro" style="font-family:'Segoe UI', Arial, sans-serif;font-size:20px;font-weight:600;line-height:1.6;">
-        Você foi recrutado(a) para recuperar o Gemini. Passe pelas 3 camadas da fortaleza dos robôs, cumpra cada missão e resgate o grande Cristal.</p>
+        Você foi recrutado para recuperar o Gemini. Passe pelas 3 camadas da fortaleza dos robôs, cumpra cada missão e resgate o grande Cristal.</p>
 
         <button class="primary-button" type="button" data-action="show-characters">OK</button>
       </article>
@@ -98,7 +98,10 @@
           <p>ESTAÇÃO GEMINI</p>
           <h2 id="consoleTitle">Painel de Liberação do Cristal</h2>
         </div>
-        <button class="console-back-button" type="button" data-action="close-console">VOLTAR</button>
+        <div class="console-header-actions">
+          <button class="console-back-button" type="button" data-action="close-console">VOLTAR</button>
+          <button class="console-help-button" id="consoleHelpButton" type="button" data-action="open-console-help" aria-label="Mostrar instruções do painel">?</button>
+        </div>
       </header>
       <div class="console-layout">
         <div class="console-assist-meter">
@@ -247,7 +250,7 @@
             <button type="button" data-action="console-enter">ENTER</button>
           </div>
           <button class="console-release-button" id="activateCrystalButton" type="button" data-action="activate-crystal" hidden>
-            [Teletransportar Cristal]
+            <span class="teleport-watch-screen">Teletransportar</span>
           </button>
         </section>
       </div>
@@ -265,6 +268,20 @@
         <li>Saia da Camada 1</li>
       </ol>
       <button class="primary-button" type="button" data-action="close-mission-modal">Entendi</button>
+    </article>
+  </div>
+
+  <div class="mission-modal console-help-modal" id="consoleHelpModal" role="dialog" aria-modal="true" aria-labelledby="consoleHelpTitle" hidden>
+    <article class="mission-modal-card">
+      <h2 id="consoleHelpTitle">Cristal bloqueado com senha!</h2>
+      <p class="mission-modal-summary">Descubra os três dígitos da senha resolvendo cada continha.</p>
+      <ol class="mission-modal-steps">
+        <li>Observe cada continha: cada uma desbloqueia um número da senha.</li>
+        <li>Use o teclado para digitar a resposta e aperte ENTER.</li>
+        <li>A régua acima tem um ponteiro móvel, pode te ajudar...</li>
+        <li>Após descobrir os três dígitos, use o botão de teletransporte.</li>
+      </ol>
+      <button class="primary-button" type="button" data-action="close-console-help">Entendi</button>
     </article>
   </div>
 

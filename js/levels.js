@@ -91,7 +91,7 @@ export const LEVELS = [
     goal: { type: "freeze-guardian", targetCharge: -10, guardianId: "guardian" },
     mission: {
       title: "Missão 2: Tiro gelado",
-      summary: "Sua arma de laser frio funciona com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
+      summary: "Sua arma de laser frio fica pronta com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
         "Aproxime-se das cápsulas e pressione \"E\"/\"AÇÃO\" para coletá-las",
         "Os robôs aumentam a temperatura da sua arma",
@@ -166,14 +166,12 @@ export const LEVELS = [
     goal: { type: "restore-crystal" },
     mission: {
       title: "Missão 3: Resgate do Cristal",
-      summary: "EQUILIBRE OS ROBÔS PARA LIBERAR O PAINEL DO CRISTAL",
+      summary: "DESATIVE A BARREIRA DOS ROBÔS PARA ACESSAR O PAINEL DO CRISTAL",
       steps: [
-        "Observe a temperatura dos robôs das extremidades; o robô central mostra a diferença",
-        "Você precisa igualar a temperatura deles, zerando a diferença no robô central para abrir passagem",
-        "Sua arma aumenta a temperatura deles via ondas de radiação...",
-        "Após a barreira abrir, aguarde os robôs se recolherem e vá até o painel",
-        "Descubra a senha que libera o Cristal, resolvendo as continhas",
-        "Libere o Cristal e você poderá teletransportá-lo para sua terra natal"
+        "Olhe as temperaturas dos robôs das pontas. O robô central mostra a diferença entre elas",
+        "A barreira dos robôs funciona quando a temperatura do robô central está acima de zero",
+        "Você precisa igualar a temperatura dos robôs das pontas",
+        "SUA ARMA AUMENTA A TEMPERATURA DA COISA QUE ELA ATINGE"
       ]
     },
     cells: [],

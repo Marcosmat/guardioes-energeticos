@@ -844,6 +844,43 @@ body.console-open {
   font-size: 13px;
 }
 
+.console-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.console-help-button {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 2px solid #b8fbff;
+  border-radius: 50%;
+  background: linear-gradient(#55e6f2 0 48%, #20aebe 49% 100%);
+  box-shadow: 0 3px #0a1219;
+  color: #10232e;
+  cursor: pointer;
+  font: 900 22px "Courier New", Courier, monospace;
+  line-height: 34px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+.console-help-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px #0a1219;
+}
+
+.console-help-button:focus-visible {
+  outline: 3px solid #fff0a8;
+  outline-offset: 2px;
+}
+
+.console-help-modal {
+  z-index: 1300;
+}
+
 .console-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -1026,12 +1063,26 @@ body.console-open {
   background: #173a47;
   color: #ffffff;
   box-shadow: 0 0 10px rgba(87, 231, 245, 0.3);
+  animation: active-equation-border 1s steps(1, end) infinite;
 }
 
 .equation-field.solved {
   border-color: #79e7b6;
   background: #12392f;
   color: #caffdf;
+}
+
+@keyframes active-equation-border {
+  0%, 49% {
+    border-color: #69eff4;
+    box-shadow:
+      0 0 4px rgba(87, 231, 245, 0.45),
+      inset 0 0 8px rgba(87, 231, 245, 0.18);
+  }
+  50%, 100% {
+    border-color: #173a47;
+    box-shadow: none;
+  }
 }
 
 .equation-field-label {
@@ -1276,16 +1327,113 @@ body.console-open {
 }
 
 .console-release-button {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  min-height: 54px;
+  width: min(210px, 70%);
+  min-height: 76px;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-color: #fff0a6;
-  background: linear-gradient(#f4c454, #c36e2f);
-  color: #201608;
-  font-size: clamp(14px, 2vw, 20px);
-  box-shadow: 0 0 18px rgba(255, 203, 86, 0.4);
+  align-self: center;
+  margin: 8px auto 4px;
+  border: 5px solid #9ff7ff;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.28), transparent 38%),
+    linear-gradient(145deg, #1a5262, #091923 72%);
+  color: #eaffff;
+  font-size: clamp(12px, 1.8vw, 16px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 3px #173f4b,
+    0 0 18px rgba(89, 233, 248, 0.58),
+    inset 0 0 12px rgba(120, 239, 255, 0.22);
+  animation: teleport-watch-aura 3.6s ease-in-out infinite;
+}
+
+@keyframes teleport-watch-aura {
+  0% {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0), transparent 38%),
+      linear-gradient(145deg, #1a5262, #091923 72%);
+    box-shadow:
+      0 0 0 3px #173f4b,
+      0 0 4px rgba(89, 233, 248, 0.08),
+      inset 0 0 4px rgba(120, 239, 255, 0.08);
+  }
+  38% {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.12), transparent 42%),
+      linear-gradient(145deg, #1a5262, #091923 72%);
+  }
+  72% {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.34), transparent 42%),
+      linear-gradient(145deg, #1a5262, #091923 72%);
+    box-shadow:
+      0 0 0 3px #173f4b,
+      0 0 20px rgba(89, 233, 248, 0.56),
+      0 0 36px rgba(89, 233, 248, 0.24),
+      inset 0 0 14px rgba(120, 239, 255, 0.28);
+  }
+  100% {
+    background:
+      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0), transparent 38%),
+      linear-gradient(145deg, #1a5262, #091923 72%);
+    box-shadow:
+      0 0 0 3px #173f4b,
+      0 0 4px rgba(89, 233, 248, 0.08),
+      inset 0 0 4px rgba(120, 239, 255, 0.08);
+  }
+}
+
+.console-release-button::before,
+.console-release-button::after {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  width: 118px;
+  height: 18px;
+  border: 3px solid #65b9c7;
+  background:
+    repeating-linear-gradient(90deg, #173b47 0 10px, #0a1a24 10px 16px);
+  box-shadow: inset 0 0 5px rgba(132, 239, 248, 0.35);
+  content: "";
+  transform: translateX(-50%);
+}
+
+.console-release-button::before {
+  top: -20px;
+  border-radius: 12px 12px 3px 3px;
+}
+
+.console-release-button::after {
+  bottom: -20px;
+  border-radius: 3px 3px 12px 12px;
+}
+
+.console-release-button:active {
+  filter: brightness(1.15);
+  transform: scale(0.98);
+}
+
+.teleport-watch-screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  width: calc(100% - 16px);
+  min-height: 48px;
+  place-items: center;
+  border: 2px solid #68e5f0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #102f3b, #07151e);
+  box-shadow:
+    inset 0 0 8px rgba(101, 225, 237, 0.32),
+    0 0 8px rgba(101, 225, 237, 0.22);
+  text-shadow: 0 0 7px #77efff;
+  white-space: nowrap;
 }
 
 .console-release-button span {
