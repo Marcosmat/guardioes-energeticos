@@ -1486,6 +1486,87 @@ export class Renderer {
     ctx.restore();
   }
 
+  drawKeyMaterialization(now, startedAt) {
+    if (startedAt === null) return;
+    const elapsed = now - startedAt;
+    if (elapsed < 0 || elapsed >= CONFIG.keyMaterializationMs) return;
+    const progress = elapsed / CONFIG.keyMaterializationMs;
+    const appear = smoothstep(progress / 0.22);
+    const fade = 1 - smoothstep((progress - 0.78) / 0.22);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 75);
+    const centerX = this.canvas.width / 2;
+    const centerY = this.canvas.height / 2;
+    const ctx = this.ctx;
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+    const beam = ctx.createLinearGradient(centerX, centerY - 115, centerX, centerY + 100);
+    beam.addColorStop(0, "rgba(120, 239, 255, 0)");
+    beam.addColorStop(0.48, "rgba(139, 247, 255, 0.25)");
+    beam.addColorStop(0.88, "rgba(227, 255, 255, 0.72)");
+    beam.addColorStop(1, "rgba(91, 220, 255, 0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(centerX - 34, centerY - 115, 68, 215);
+
+    ctx.strokeStyle = "#b8fbff";
+    ctx.shadowColor = "#4ddfff";
+    ctx.shadowBlur = 20 + pulse * 12;
+    ctx.lineWidth = 3;
+    for (let ring = 0; ring < 3; ring++) {
+      const radius = 30 + progress * (45 + ring * 13);
+      ctx.globalAlpha = fade * (0.75 - ring * 0.15);
+      ctx.beginPath();
+      ctx.ellipse(centerX, centerY + ring * 2, radius, radius * 0.34, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    for (let particle = 0; particle < 14; particle++) {
+      const angle = now / 145 + particle * (Math.PI * 2 / 14);
+      const radius = 43 + 10 * Math.sin(now / 180 + particle);
+      const x = centerX + Math.cos(angle) * radius;
+      const y = centerY + Math.sin(angle) * radius * 0.62;
+      const size = particle % 3 === 0 ? 4 : 2.5;
+      ctx.globalAlpha = fade * (0.55 + pulse * 0.4);
+      ctx.fillStyle = particle % 2 ? "#82edff" : "#fff3b0";
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x + size * 0.7, y);
+      ctx.lineTo(x, y + size);
+      ctx.lineTo(x - size * 0.7, y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = fade * appear;
+    ctx.shadowColor = "#70eaff";
+    ctx.shadowBlur = 18 + pulse * 12;
+    const image = this.assets.images.get("key");
+    const size = 88 * (0.55 + appear * 0.45);
+    if (image) {
+      ctx.drawImage(image, centerX - size / 2, centerY - size / 2, size, size);
+    } else {
+      const scale = size / 48;
+      ctx.save();
+      ctx.translate(centerX - 24 * scale, centerY - 20 * scale);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = CONFIG.colors.amber;
+      ctx.fillRect(8, 10, 12, 12);
+      ctx.fillRect(15, 14, 24, 5);
+      ctx.fillRect(32, 19, 5, 9);
+      ctx.fillRect(27, 23, 5, 5);
+      ctx.fillStyle = "#fff1bd";
+      ctx.fillRect(12, 14, 4, 4);
+      ctx.restore();
+    }
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = "#eaffff";
+    ctx.font = "bold 18px 'Courier New', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("CHAVE MATERIALIZADA", centerX, centerY + 78);
+    ctx.restore();
+  }
+
   drawPortal(col, row) {
     const ctx = this.ctx;
     const tile = CONFIG.tileSize;
@@ -2353,7 +2434,6 @@ export class Renderer {
   }
 
   drawIceWeapon(position, facing) {
-    const ctx = this.ctx;
     const tile = CONFIG.tileSize;
     const angle = {
       right: 0,
@@ -2361,12 +2441,20 @@ export class Renderer {
       left: Math.PI,
       up: -Math.PI / 2
     }[facing];
-    ctx.save();
-    ctx.translate(
+    this.drawIceWeaponSprite(
       CONFIG.levelMapOffsetX + (position.col + 0.5) * tile,
-      CONFIG.levelMapOffsetY + (position.row + 0.5) * tile
+      CONFIG.levelMapOffsetY + (position.row + 0.5) * tile,
+      1,
+      angle
     );
+  }
+
+  drawIceWeaponSprite(x, y, scale, angle) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
     ctx.rotate(angle);
+    ctx.scale(scale, scale);
     ctx.shadowColor = "#48dfff";
     ctx.shadowBlur = 7;
     ctx.fillStyle = "#071b2b";
@@ -2397,6 +2485,36 @@ export class Renderer {
     ctx.fillStyle = "#ffcf63";
     ctx.fillRect(21, -5, 2, 2);
     ctx.restore();
+  }
+
+  drawIceWeaponMaterialization(level, game, now) {
+    const startedAt = game.iceWeaponMaterializationStartedAt;
+    if (level.goal.type !== "freeze-guardian" ||
+        startedAt === null ||
+        game.charge !== level.goal.targetCharge) return;
+    const elapsed = now - startedAt;
+    if (elapsed < 0 || elapsed >= CONFIG.iceWeaponReadyMs) return;
+
+    const progress = smoothstep(elapsed / CONFIG.iceWeaponReadyMs);
+    const min = level.numberLine.min;
+    const max = level.numberLine.max;
+    const valueCount = max - min + 1;
+    const cellWidth = Math.floor(Math.min(44, (this.canvas.width - 24) / valueCount));
+    const barX = Math.floor((this.canvas.width - cellWidth * valueCount) / 2);
+    const targetX = barX + (level.goal.targetCharge - min) * cellWidth + cellWidth / 2;
+    const targetY = 46;
+    const startX = this.canvas.width / 2;
+    const startY = this.canvas.height / 2;
+    const x = startX + (targetX - startX) * progress;
+    const y = startY + (targetY - startY) * progress;
+    const scale = 2.5 - progress * 2;
+
+    this.drawIceWeaponSprite(
+      x - 20 * scale,
+      y,
+      scale,
+      0
+    );
   }
 
   drawPlayerIndicator(col, row, facing, now) {
@@ -2677,6 +2795,8 @@ export class Renderer {
     ctx.restore();
 
     if (mobile) this.drawMinimap(level, game, playerCol, playerRow, robots, now);
+    this.drawKeyMaterialization(now, game.keyMaterializationStartedAt);
+    this.drawIceWeaponMaterialization(level, game, now);
     if (screen === "WON") this.drawVictoryOverlay(level, hasNextLevel);
   }
 

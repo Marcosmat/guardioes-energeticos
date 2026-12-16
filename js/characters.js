@@ -9,7 +9,15 @@ export const CHARACTERS = [
     accentColor: "#36d9e8",
     hairColor: "#56382e",
     hairHighlight: "#bc7957",
-    hairStyle: "swept"
+    hairStyle: "swept",
+    teleportWatch: {
+      glove: "#2f8f50",
+      gloveHighlight: "#69c77d",
+      gloveShadow: "#1a5c35",
+      skinHighlight: "#ffe1c7",
+      skin: "#f2c8a4",
+      skinShadow: "#ce8e68"
+    }
   },
   {
     id: "luna",
@@ -21,7 +29,15 @@ export const CHARACTERS = [
     accentColor: "#ffbf5b",
     hairColor: "#d6a92e",
     hairHighlight: "#ffe977",
-    hairStyle: "twinTails"
+    hairStyle: "twinTails",
+    teleportWatch: {
+      glove: "#7643a8",
+      gloveHighlight: "#b98ae0",
+      gloveShadow: "#4b286d",
+      skinHighlight: "#ffe1c7",
+      skin: "#f2c8a4",
+      skinShadow: "#ce8e68"
+    }
   },
   {
     id: "davi",
@@ -33,7 +49,15 @@ export const CHARACTERS = [
     accentColor: "#52d5ae",
     hairColor: "#252b32",
     hairHighlight: "#77828a",
-    hairStyle: "spiky"
+    hairStyle: "spiky",
+    teleportWatch: {
+      glove: "#2f8f50",
+      gloveHighlight: "#69c77d",
+      gloveShadow: "#1a5c35",
+      skinHighlight: "#bd886b",
+      skin: "#965d40",
+      skinShadow: "#6d402c"
+    }
   },
   {
     id: "bia",
@@ -45,6 +69,14 @@ export const CHARACTERS = [
     accentColor: "#68a9ff",
     hairColor: "#713427",
     hairHighlight: "#c87853",
-    hairStyle: "ponytail"
+    hairStyle: "ponytail",
+    teleportWatch: {
+      glove: "#858d91",
+      gloveHighlight: "#b3bbbf",
+      gloveShadow: "#596166",
+      skinHighlight: "#d5a180",
+      skin: "#b77754",
+      skinShadow: "#87563e"
+    }
   }
 ];

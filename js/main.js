@@ -103,6 +103,15 @@ function renderConsole() {
   const puzzle = state.game && state.game.puzzle;
   if (!puzzle) return;
 
+  const watchAppearance = getSelectedCharacter().teleportWatch;
+  const watchArm = activateCrystalButtonEl.querySelector(".teleport-watch-arm");
+  watchArm.style.setProperty("--watch-glove", watchAppearance.glove);
+  watchArm.style.setProperty("--watch-glove-highlight", watchAppearance.gloveHighlight);
+  watchArm.style.setProperty("--watch-glove-shadow", watchAppearance.gloveShadow);
+  watchArm.style.setProperty("--watch-skin-highlight", watchAppearance.skinHighlight);
+  watchArm.style.setProperty("--watch-skin", watchAppearance.skin);
+  watchArm.style.setProperty("--watch-skin-shadow", watchAppearance.skinShadow);
+
   equationFieldsEl.replaceChildren(...puzzle.equations.map((equation, index) => {
     const field = document.createElement("div");
     field.className = "equation-field";
@@ -461,7 +470,7 @@ function returnToMenu() {
   assets.playSound("select");
 }
 
-function updateHud() {
+function updateHud(now = performance.now()) {
   if (state.screen !== "PLAYING" && state.screen !== "WON") return;
 
   const char = getSelectedCharacter();
@@ -496,6 +505,10 @@ function updateHud() {
   }
 
   const targetCharge = level.goal.targetCharge;
+  const iceWeaponMaterializing = level.goal.type === "freeze-guardian" &&
+    game.charge === targetCharge &&
+    game.iceWeaponMaterializationStartedAt !== null &&
+    now - game.iceWeaponMaterializationStartedAt < CONFIG.iceWeaponReadyMs;
   const keyStatus = level.goal.type === "key"
     ? game.hasKey
       ? `META: ${targetCharge} • CHAVE COLETADA`
@@ -503,11 +516,15 @@ function updateHud() {
         ? `META: ${targetCharge} • CHAVE LIBERADA`
         : `META: ${targetCharge}`
     : game.charge === targetCharge
-      ? `TEMP: ${game.charge} • LASER ARMADO`
+      ? iceWeaponMaterializing
+        ? `TEMP: ${game.charge} • ARMA DE GELO EM PREPARAÇÃO`
+        : `TEMP: ${game.charge} • LASER ARMADO`
       : `TEMP: ${game.charge} • LASER EM ${targetCharge}`;
   const keyClass = level.goal.type === "key"
     ? game.hasKey ? "collected" : game.keySpawned ? "available" : "locked"
-    : game.charge === targetCharge ? "laser-ready" : "laser-charging";
+    : game.charge === targetCharge && !iceWeaponMaterializing
+      ? "laser-ready"
+      : "laser-charging";
   hudContentEl.innerHTML = `
     <span class="charge-display">${level.name}</span>
     <span class="key-status ${keyClass}">${keyStatus}</span>
@@ -523,7 +540,9 @@ function updateHud() {
     ? state.currentLevelIndex < LEVELS.length - 1
       ? "Fase concluída • Próxima fase no botão acima • R para reiniciar • Esc para menu"
       : "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : level.goal.type === "key"
+    : iceWeaponMaterializing
+      ? "Arma de gelo em preparação • Aguarde para disparar • Esc: menu"
+      : level.goal.type === "key"
       ? `Mova-se com as setas • Libere energia com E ou Ação sobre botão vermelho • Esc: menu`
       : `Setas: mover • Aproxime-se da cápsula e pressione "E"/"Ação" para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
 }
@@ -718,6 +737,11 @@ function collectNearbyCapsule(now) {
   );
   assets.playSound("select");
   return true;
+}
+
+function isIceWeaponReady(game, now) {
+  return game.iceWeaponMaterializationStartedAt === null ||
+    now - game.iceWeaponMaterializationStartedAt >= CONFIG.iceWeaponReadyMs;
 }
 
 function shockPlayerAwayFromSentry(level, robotPosition, robotIndex, now) {
@@ -1137,7 +1161,17 @@ function updatePlaying(now) {
   if (input.wasPressed("KeyE")) {
     if (level.goal.type === "freeze-guardian") {
       if (game.charge === level.goal.targetCharge) {
-        fireLaser(level, now);
+        if (isIceWeaponReady(game, now)) {
+          fireLaser(level, now);
+        } else {
+          addMessage(
+            game.playerPos.col,
+            game.playerPos.row,
+            "ARMA DE GELO SENDO PREPARADA",
+            "warn",
+            now
+          );
+        }
       } else {
         collectNearbyCapsule(now);
       }
@@ -1312,7 +1346,7 @@ function loop(now) {
       (message) => now - message.createdAt < CONFIG.messageDurationMs
     );
   }
-  updateHud();
+  updateHud(now);
   input.endFrame();
   requestAnimationFrame(loop);
 }

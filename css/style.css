@@ -828,8 +828,7 @@ body.console-open {
 }
 
 .console-back-button,
-.console-keypad button,
-.console-release-button {
+.console-keypad button {
   border: 2px solid #6ccada;
   background: #193847;
   color: #f4fdff;
@@ -884,11 +883,15 @@ body.console-open {
 .console-layout {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  grid-template-areas:
+    "view workspace"
+    "release release";
   align-items: stretch;
   gap: clamp(10px, 2vw, 20px);
 }
 
 .first-person-view {
+  grid-area: view;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -1027,6 +1030,7 @@ body.console-open {
 }
 
 .console-workspace {
+  grid-area: workspace;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -1252,6 +1256,22 @@ body.console-open {
   z-index: 5;
   top: 0;
   left: 50%;
+  display: flex;
+  width: 44px;
+  height: 16px;
+  transform: translateX(-50%);
+  align-items: flex-start;
+  justify-content: space-between;
+  color: #fffde0;
+  font: 900 15px/15px Arial, sans-serif;
+  text-shadow: 0 1px 2px #052d47, 0 0 4px #fff36a;
+  pointer-events: none;
+}
+
+.console-assist-pointer-arrow {
+  position: absolute;
+  top: 0;
+  left: 50%;
   width: 18px;
   height: 16px;
   transform: translateX(-50%);
@@ -1308,8 +1328,7 @@ body.console-open {
 
 .console-keypad button:active,
 .console-keypad button:focus-visible,
-.console-back-button:focus-visible,
-.console-release-button:focus-visible {
+.console-back-button:focus-visible {
   outline: 3px solid #fff0a8;
   outline-offset: 2px;
 }
@@ -1327,117 +1346,132 @@ body.console-open {
 }
 
 .console-release-button {
-  position: relative;
-  isolation: isolate;
   display: flex;
-  width: min(210px, 70%);
-  min-height: 76px;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
+  grid-area: release;
+  width: min(520px, 100%);
+  min-height: 0;
   align-self: center;
-  margin: 8px auto 4px;
-  border: 5px solid #9ff7ff;
-  border-radius: 24px;
-  background:
-    radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.28), transparent 38%),
-    linear-gradient(145deg, #1a5262, #091923 72%);
-  color: #eaffff;
-  font-size: clamp(12px, 1.8vw, 16px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  box-shadow:
-    0 0 0 3px #173f4b,
-    0 0 18px rgba(89, 233, 248, 0.58),
-    inset 0 0 12px rgba(120, 239, 255, 0.22);
-  animation: teleport-watch-aura 3.6s ease-in-out infinite;
+  margin: 4px auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  justify-content: center;
+  font: inherit;
+  cursor: default;
+  touch-action: auto;
 }
 
-@keyframes teleport-watch-aura {
-  0% {
-    background:
-      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0), transparent 38%),
-      linear-gradient(145deg, #1a5262, #091923 72%);
-    box-shadow:
-      0 0 0 3px #173f4b,
-      0 0 4px rgba(89, 233, 248, 0.08),
-      inset 0 0 4px rgba(120, 239, 255, 0.08);
+.console-release-button[hidden] {
+  display: none;
+}
+
+.teleport-watch-arm {
+  display: block;
+  width: min(100%, 460px);
+  height: auto;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.teleport-watch-hit-area {
+  cursor: pointer;
+}
+
+.teleport-watch-hit-target {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+.teleport-watch-hit-target:hover {
+  background: rgba(80, 229, 241, 0.14);
+  box-shadow: inset 0 0 16px rgba(80, 229, 241, 0.7);
+}
+
+.teleport-watch-hit-target:active {
+  background: rgba(80, 229, 241, 0.24);
+}
+
+.teleport-watch-hit-target:focus-visible {
+  outline: 3px solid #fff0a8;
+  outline-offset: -4px;
+}
+
+.teleport-watch-device {
+  filter: drop-shadow(0 0 5px rgba(61, 236, 255, 0.45));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: teleport-watch-glow 1.8s ease-in-out infinite;
+}
+
+.teleport-watch-aura {
+  fill: none;
+  stroke: #8afaff;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 8px #54efff);
+  animation: teleport-watch-blink 0.8s steps(1, end) infinite;
+}
+
+.teleport-watch-display {
+  pointer-events: none;
+}
+
+.teleport-watch-screen-panel {
+  animation: teleport-watch-screen-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes teleport-watch-blink {
+  0%, 49% {
+    opacity: 0.15;
   }
-  38% {
-    background:
-      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.12), transparent 42%),
-      linear-gradient(145deg, #1a5262, #091923 72%);
-  }
-  72% {
-    background:
-      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0.34), transparent 42%),
-      linear-gradient(145deg, #1a5262, #091923 72%);
-    box-shadow:
-      0 0 0 3px #173f4b,
-      0 0 20px rgba(89, 233, 248, 0.56),
-      0 0 36px rgba(89, 233, 248, 0.24),
-      inset 0 0 14px rgba(120, 239, 255, 0.28);
-  }
-  100% {
-    background:
-      radial-gradient(circle at 50% 38%, rgba(107, 240, 255, 0), transparent 38%),
-      linear-gradient(145deg, #1a5262, #091923 72%);
-    box-shadow:
-      0 0 0 3px #173f4b,
-      0 0 4px rgba(89, 233, 248, 0.08),
-      inset 0 0 4px rgba(120, 239, 255, 0.08);
+  50%, 100% {
+    opacity: 1;
   }
 }
 
-.console-release-button::before,
-.console-release-button::after {
-  position: absolute;
-  z-index: 0;
-  left: 50%;
-  width: 118px;
-  height: 18px;
-  border: 3px solid #65b9c7;
-  background:
-    repeating-linear-gradient(90deg, #173b47 0 10px, #0a1a24 10px 16px);
-  box-shadow: inset 0 0 5px rgba(132, 239, 248, 0.35);
-  content: "";
-  transform: translateX(-50%);
+@keyframes teleport-watch-screen-blink {
+  0%, 49% {
+    filter: brightness(0.72);
+    opacity: 0.72;
+  }
+  50%, 100% {
+    filter: brightness(1.6) drop-shadow(0 0 6px #65f5ff);
+    opacity: 1;
+  }
 }
 
-.console-release-button::before {
-  top: -20px;
-  border-radius: 12px 12px 3px 3px;
+.teleport-watch-label {
+  fill: #f3ffff;
+  filter: drop-shadow(0 0 2px #65f5ff);
 }
 
-.console-release-button::after {
-  bottom: -20px;
-  border-radius: 3px 3px 12px 12px;
+@keyframes teleport-watch-glow {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 5px rgba(61, 236, 255, 0.4))
+      drop-shadow(0 0 9px rgba(61, 236, 255, 0.2));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 12px rgba(119, 250, 255, 0.95))
+      drop-shadow(0 0 28px rgba(61, 236, 255, 0.75));
+  }
 }
 
-.console-release-button:active {
-  filter: brightness(1.15);
-  transform: scale(0.98);
-}
-
-.teleport-watch-screen {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  width: calc(100% - 16px);
-  min-height: 48px;
-  place-items: center;
-  border: 2px solid #68e5f0;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #102f3b, #07151e);
-  box-shadow:
-    inset 0 0 8px rgba(101, 225, 237, 0.32),
-    0 0 8px rgba(101, 225, 237, 0.22);
-  text-shadow: 0 0 7px #77efff;
-  white-space: nowrap;
-}
-
-.console-release-button span {
-  font-size: 0.72em;
+@media (prefers-reduced-motion: reduce) {
+  .teleport-watch-device {
+    animation: none;
+  }
 }
 
 @keyframes crystal-levitate {
@@ -1457,6 +1491,10 @@ body.console-open {
 
   .console-layout {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "view"
+      "release"
+      "workspace";
   }
 
   .crystal-window {

@@ -62,6 +62,8 @@ export const CONFIG = {
     laserDurationMs: 260
   },
   crystalTeleportMs: 3200,
+  keyMaterializationMs: 2000,
+  iceWeaponReadyMs: 1400,
   crystalConduitDischargeMs: 900,
   crystalRobotRetractionMs: 1800,
   energyWaveDurationMs: 560,

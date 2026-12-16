@@ -65,7 +65,9 @@ export function createGameState(level, now) {
     chargeFeedback: null,
     cells,
     keySpawned: false,
+    keyMaterializationStartedAt: null,
     hasKey: false,
+    iceWeaponMaterializationStartedAt: null,
     exitUnlocked: false,
     robots,
     laser: null,
@@ -155,6 +157,14 @@ export function applyChargeDelta(game, delta, level, now) {
 
   if (level.goal.type === "key" && !game.keySpawned && value >= level.goal.targetCharge) {
     game.keySpawned = true;
+    game.keyMaterializationStartedAt = now;
+  }
+  if (level.goal.type === "freeze-guardian") {
+    if (value !== level.goal.targetCharge) {
+      game.iceWeaponMaterializationStartedAt = null;
+    } else if (from !== level.goal.targetCharge) {
+      game.iceWeaponMaterializationStartedAt = now;
+    }
   }
 
   if (reflected > 0) {

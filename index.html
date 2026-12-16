@@ -126,7 +126,11 @@
               <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
               <span>6</span><span>7</span><span>8</span><span>9</span>
             </div>
-            <span class="console-assist-pointer" id="consoleAssistPointer" aria-hidden="true"></span>
+            <span class="console-assist-pointer" id="consoleAssistPointer" aria-hidden="true">
+              <span class="console-assist-sign">-</span>
+              <span class="console-assist-pointer-arrow"></span>
+              <span class="console-assist-sign">+</span>
+            </span>
           </div>
         </div>
         <section class="first-person-view" aria-label="Visão em primeira pessoa da câmara do cristal">
@@ -249,10 +253,76 @@
             <button type="button" data-action="console-digit" data-digit="0">0</button>
             <button type="button" data-action="console-enter">ENTER</button>
           </div>
-          <button class="console-release-button" id="activateCrystalButton" type="button" data-action="activate-crystal" hidden>
-            <span class="teleport-watch-screen">Teletransportar</span>
-          </button>
         </section>
+        <div class="console-release-button" id="activateCrystalButton" hidden>
+          <svg class="teleport-watch-arm" viewBox="0 45 440 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="watchSkin" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="var(--watch-skin-highlight, #ffd5aa)" />
+                <stop offset="1" stop-color="var(--watch-skin, #d89a6d)" />
+              </linearGradient>
+              <linearGradient id="watchDisplay" x1="0" x2="0" y1="0" y2="1">
+                <stop stop-color="#18313d" />
+                <stop offset="1" stop-color="#07151e" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M-8 92 H218 C233 92 244 104 244 120 C244 136 233 148 218 148 H-8 Z"
+              fill="url(#watchSkin)"
+              stroke="var(--watch-skin-shadow, #bd805c)"
+              stroke-width="2"
+              stroke-linejoin="round"
+            />
+            <path d="M8 102 H215" fill="none" stroke="var(--watch-skin-highlight, #ffe2c4)" stroke-linecap="round" stroke-width="4" opacity=".85" />
+            <path d="M8 138 H211" fill="none" stroke="var(--watch-skin-shadow, #bd805c)" stroke-linecap="round" stroke-width="2" opacity=".62" />
+            <path d="M319 100 L405 91 C418 90 424 99 414 105 L328 119 Z M327 111 L421 105 C434 105 439 115 428 121 L331 130 Z M327 124 L419 123 C433 123 437 134 424 140 L326 141 Z M315 136 L397 142 C410 143 414 154 400 159 L313 151 Z" fill="url(#watchSkin)" stroke="var(--watch-skin-shadow, #bd805c)" stroke-width="2" stroke-linejoin="round" />
+            <path d="M250 105 C271 91 302 92 327 103 L356 117 C365 122 365 131 355 137 L325 151 C300 162 271 148 250 137 Z" fill="url(#watchSkin)" stroke="var(--watch-skin-shadow, #bd805c)" stroke-width="2" stroke-linejoin="round" />
+            <path d="M252 108 C274 96 299 97 322 107 L344 118 L334 138 L316 148 C290 156 269 145 252 134 Z" fill="var(--watch-glove, #258b4e)" stroke="var(--watch-glove-shadow, #174b31)" stroke-width="3" stroke-linejoin="round" />
+            <path d="M319 103 L381 94 C392 93 396 100 386 105 L326 117 Z M329 113 L394 109 C405 108 409 115 398 120 L331 129 Z M329 125 L393 126 C404 126 406 133 395 138 L328 139 Z M316 137 L374 143 C385 144 387 151 376 155 L315 149 Z" fill="var(--watch-glove, #258b4e)" stroke="var(--watch-glove-shadow, #174b31)" stroke-width="3" stroke-linejoin="round" />
+            <path d="M321 136 C315 144 318 154 326 163 L339 184 C343 192 355 192 359 184 C363 176 357 167 351 159 L339 137 Z" fill="url(#watchSkin)" stroke="var(--watch-skin-shadow, #bd805c)" stroke-width="2" stroke-linejoin="round" />
+            <path d="M319 136 C313 142 315 149 322 154 L332 159 L336 149 L331 137 Z" fill="var(--watch-glove, #258b4e)" stroke="var(--watch-glove-shadow, #174b31)" stroke-width="3" stroke-linejoin="round" />
+            <ellipse cx="352" cy="105" rx="8" ry="4" transform="rotate(-8 352 105)" fill="var(--watch-glove-shadow, #174b31)" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" />
+            <ellipse cx="360" cy="117" rx="8" ry="4" transform="rotate(-4 360 117)" fill="var(--watch-glove-shadow, #174b31)" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" />
+            <ellipse cx="356" cy="131" rx="8" ry="4" fill="var(--watch-glove-shadow, #174b31)" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" />
+            <ellipse cx="344" cy="145" rx="7" ry="4" transform="rotate(5 344 145)" fill="var(--watch-glove-shadow, #174b31)" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" />
+            <path d="M276 116 Q294 106 311 116 Q319 123 309 136 Q295 143 281 135 Z" fill="var(--watch-glove-shadow, #174b31)" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" />
+            <path d="M283 119 Q296 112 308 119" fill="none" stroke="var(--watch-glove-highlight, #54c276)" stroke-linecap="round" stroke-width="2" opacity=".8" />
+            <g class="teleport-watch-device">
+              <rect class="teleport-watch-aura" x="164" y="68" width="152" height="104" rx="26" />
+              <rect x="224" y="55" width="32" height="130" rx="9" fill="var(--watch-glove-shadow, #174b31)" stroke="#bceff2" stroke-width="2" />
+              <rect x="228" y="58" width="24" height="122" rx="7" fill="var(--watch-glove, #258b4e)" />
+              <path d="M229 60 H251 M229 178 H251" stroke="var(--watch-glove-highlight, #54c276)" stroke-width="2" opacity=".85" />
+              <rect x="171" y="76" width="138" height="88" rx="19" fill="#172b35" stroke="#bceff2" stroke-width="3" />
+              <rect x="179" y="84" width="122" height="72" rx="15" fill="#07131c" stroke="#d3ffff" stroke-width="3" />
+              <g class="teleport-watch-display">
+                <rect class="teleport-watch-screen-panel" x="185" y="90" width="110" height="60" rx="10" fill="url(#watchDisplay)" stroke="#50e5f1" stroke-width="2" />
+                <text
+                  class="teleport-watch-label"
+                  x="240"
+                  y="121"
+                  fill="#f3ffff"
+                  font-family="Arial, sans-serif"
+                  font-size="18"
+                  font-weight="700"
+                  letter-spacing=".25"
+                  text-anchor="middle"
+                  textLength="104"
+                  lengthAdjust="spacingAndGlyphs"
+                >Teletransportar</text>
+                <circle cx="240" cy="139" r="2" fill="#65f5ff" />
+              </g>
+            </g>
+            <foreignObject class="teleport-watch-hit-area" x="185" y="90" width="110" height="60">
+              <button
+                xmlns="http://www.w3.org/1999/xhtml"
+                class="teleport-watch-hit-target"
+                type="button"
+                data-action="activate-crystal"
+                aria-label="Teletransportar o Cristal Gemini"
+              ></button>
+            </foreignObject>
+          </svg>
+        </div>
       </div>
     </article>
   </section>
@@ -279,7 +349,7 @@
         <li>Observe cada continha: cada uma desbloqueia um número da senha.</li>
         <li>Use o teclado para digitar a resposta e aperte ENTER.</li>
         <li>A régua acima tem um ponteiro móvel, pode te ajudar...</li>
-        <li>Após descobrir os três dígitos, use o botão de teletransporte.</li>
+        <li>Após descobrir os três dígitos, toque no relógio para teletransportar o cristal.</li>
       </ol>
       <button class="primary-button" type="button" data-action="close-console-help">Entendi</button>
     </article>
