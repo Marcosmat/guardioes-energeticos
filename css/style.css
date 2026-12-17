@@ -276,6 +276,12 @@ body {
   line-height: 1.35;
 }
 
+.victory-screen .team-credit {
+  color: var(--text-muted);
+  font-size: clamp(12px, 3vw, 15px);
+  font-weight: 500;
+}
+
 .hud {
   position: relative;
   display: flex;
