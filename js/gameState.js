@@ -79,6 +79,8 @@ export function createGameState(level, now) {
     guardLasers: [],
     playerStunnedUntil: 0,
     crystalReleasedAt: null,
+    exitSequenceStartedAt: null,
+    exitSequenceSoundFinished: false,
     puzzle: level.goal.type === "restore-crystal"
       ? { equations: createPuzzleEquations(), currentIndex: 0, entry: "", feedback: "", complete: false }
       : null,

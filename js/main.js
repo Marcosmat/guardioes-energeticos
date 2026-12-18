@@ -29,12 +29,18 @@ const hintEl = document.getElementById("controlsHint");
 const gameTitleEl = document.getElementById("gameTitle");
 const startButtonEl = document.getElementById("startButton");
 const startScreenEl = document.getElementById("startScreen");
+const soundConsentModalEl = document.getElementById("soundConsentModal");
+const soundToggleButtonEl = document.getElementById("soundToggleButton");
+const agentNameDisplayEl = document.getElementById("agentNameDisplay");
 const instructionsScreenEl = document.getElementById("instructionsScreen");
 const victoryScreenEl = document.getElementById("victoryScreen");
 const storyOpeningEl = document.getElementById("storyOpening");
 const storyMissionEl = document.getElementById("storyMission");
 const characterScreenEl = document.getElementById("characterScreen");
 const equipmentScreenEl = document.getElementById("equipmentScreen");
+const equipmentInfoModalEl = document.getElementById("equipmentInfoModal");
+const equipmentInfoTitleEl = document.getElementById("equipmentInfoTitle");
+const equipmentInfoDescriptionEl = document.getElementById("equipmentInfoDescription");
 const gameScreenEl = document.getElementById("gameScreen");
 const characterPreviewCanvas = document.getElementById("characterPreview");
 const characterNameEl = document.getElementById("characterName");
@@ -70,6 +76,13 @@ const DIRECTION_KEYS = {
   up: ["ArrowUp", "KeyW"],
   down: ["ArrowDown", "KeyS"]
 };
+const EQUIPMENT_DESCRIPTIONS = {
+  backpack: "Guarda 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
+  "ice-laser": "Arma laser que pode resfriar objetos quando chega a 10 negativos",
+  "wave-weapon": "arma que dispara ondas radioativas que aumentam calor de objetos em 1 ponto",
+  "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
+};
+let equipmentInfoTriggerEl = null;
 
 const assets = new AssetsLoader();
 const input = new InputHandler(canvas);
@@ -82,9 +95,31 @@ const state = {
   currentLevelIndex: 0,
   storyPart: 0,
   game: null,
-  pendingVictory: false,
   missionModalOpen: false
 };
+
+function setSoundConsentModal(open) {
+  soundConsentModalEl.hidden = !open;
+  if (open) {
+    soundConsentModalEl.querySelector("[data-action='allow-sound']")
+      .focus({ preventScroll: true });
+  }
+}
+
+function startStoryWithSound(enabled) {
+  assets.setMuted(!enabled);
+  setSoundConsentModal(false);
+  showStoryPart(0);
+  showScreen("INSTRUCTIONS");
+  if (enabled) assets.playMusic("introMusic");
+}
+
+function updateSoundToggleButton() {
+  const enabled = !assets.muted;
+  soundToggleButtonEl.textContent = "♫";
+  soundToggleButtonEl.setAttribute("aria-label", enabled ? "Desativar som" : "Ativar som");
+  soundToggleButtonEl.setAttribute("aria-pressed", String(enabled));
+}
 
 function setMissionModal(open) {
   state.missionModalOpen = open;
@@ -153,6 +188,7 @@ function renderConsole() {
 
 function setConsoleOpen(open) {
   if (!state.game) return;
+  const wasOpen = state.game.consoleOpen;
   state.game.consoleOpen = open;
   consoleScreenEl.hidden = !open;
   document.body.classList.toggle("console-open", open);
@@ -163,6 +199,9 @@ function setConsoleOpen(open) {
   }
   if (open) {
     renderConsole();
+    assets.playMusic("passwordMusic");
+  } else if (wasOpen) {
+    assets.stopMusic();
   }
 }
 
@@ -194,7 +233,6 @@ function openCrystalConsole(now) {
     return;
   }
   setConsoleOpen(true);
-  assets.playSound("select");
 }
 
 function crossesCrystalBarrier(level, from, to) {
@@ -265,12 +303,13 @@ function submitConsoleAnswer() {
 function releaseCrystal(now) {
   const game = state.game;
   if (!game || !game.puzzle || !game.puzzle.complete) return;
+  assets.stopMusic();
   game.crystalReleasedAt = now;
   game.consoleOpen = false;
   consoleScreenEl.hidden = true;
   document.body.classList.remove("console-open");
   addMessage(game.playerPos.col, game.playerPos.row, "CRISTAL LIBERADO!", "positive", now);
-  assets.playSound("select");
+  assets.playSound("teleport");
 }
 
 consoleScreenEl.addEventListener("keydown", (event) => {
@@ -312,6 +351,7 @@ missionHelpButtonEl.addEventListener("click", () => {
 });
 
 function showScreen(screen) {
+  const previousScreen = state.screen;
   state.screen = screen;
   const isFinalVictory = screen === "WON" && state.currentLevelIndex === LEVELS.length - 1;
   startScreenEl.hidden = screen !== "START";
@@ -323,6 +363,15 @@ function showScreen(screen) {
   victoryScreenEl.hidden = !isFinalVictory;
   nextLevelButtonEl.hidden = screen !== "WON" || state.currentLevelIndex >= LEVELS.length - 1;
   document.body.classList.toggle("game-playing", screen === "PLAYING");
+  if (previousScreen !== screen) {
+    if (screen === "CHARACTER_SELECT") assets.playMusic("mainMusic");
+    else if (screen === "WON" && state.currentLevelIndex === LEVELS.length - 1) {
+      assets.playMusic("mainMusic");
+    } else if (screen === "START") {
+      assets.stopAllSounds();
+    }
+  }
+  updateSoundToggleButton();
   scheduleResponsiveLayout();
 }
 
@@ -342,6 +391,40 @@ function updateCharacterPreview() {
   equipmentAgentPortraitEl.alt = `${character.name}, agente escolhido para a missão`;
   characterPreviewRenderer.clear();
   characterPreviewRenderer.drawAgentPortrait(character);
+}
+
+function openEquipmentInfo(button) {
+  const description = EQUIPMENT_DESCRIPTIONS[button.dataset.equipment];
+  const equipmentCard = button.closest(".equipment-card");
+  const equipmentName = equipmentCard && equipmentCard.querySelector("figcaption");
+  if (!description || !equipmentName) {
+    console.warn(`Descrição de equipamento não encontrada: ${button.dataset.equipment}`);
+    return;
+  }
+
+  equipmentScreenEl.querySelectorAll(".equipment-image-button").forEach((equipmentButton) => {
+    equipmentButton.setAttribute("aria-expanded", "false");
+  });
+  equipmentInfoTriggerEl = button;
+  equipmentInfoTitleEl.textContent = equipmentName.textContent.trim();
+  equipmentInfoDescriptionEl.textContent = description;
+  button.setAttribute("aria-expanded", "true");
+  equipmentInfoModalEl.hidden = false;
+  equipmentInfoModalEl.querySelector("[data-action='close-equipment-info']")
+    .focus({ preventScroll: true });
+}
+
+function closeEquipmentInfo() {
+  equipmentInfoModalEl.hidden = true;
+  equipmentInfoTitleEl.textContent = "";
+  equipmentInfoDescriptionEl.textContent = "";
+  equipmentScreenEl.querySelectorAll(".equipment-image-button").forEach((button) => {
+    button.setAttribute("aria-expanded", "false");
+  });
+  if (equipmentInfoTriggerEl && equipmentInfoTriggerEl.isConnected) {
+    equipmentInfoTriggerEl.focus({ preventScroll: true });
+  }
+  equipmentInfoTriggerEl = null;
 }
 
 function changeCharacter(direction) {
@@ -482,19 +565,18 @@ function addMessage(col, row, text, tone, now) {
 }
 
 function startLevel(levelIdx, now = performance.now()) {
+  assets.stopAllSounds();
   if (state.game) setConsoleOpen(false);
   state.currentLevelIndex = levelIdx;
   state.game = createGameState(getCurrentLevel(), now);
-  state.pendingVictory = false;
   showScreen("PLAYING");
   setMissionModal(Boolean(getCurrentLevel().mission));
-  assets.playSound("select");
 }
 
 function returnToMenu() {
+  assets.stopAllSounds();
   if (state.game) setConsoleOpen(false);
   state.game = null;
-  state.pendingVictory = false;
   setMissionModal(false);
   showScreen("START");
   assets.playSound("select");
@@ -506,6 +588,7 @@ function updateHud(now = performance.now()) {
   const char = getSelectedCharacter();
   const level = getCurrentLevel();
   const game = state.game;
+  agentNameDisplayEl.textContent = `Agente: ${char.name}`;
   const crystalLevel = level.goal.type === "restore-crystal";
   if (crystalLevel) {
     const solvedCount = game.puzzle.currentIndex;
@@ -514,12 +597,11 @@ function updateHud(now = performance.now()) {
     const keyStatus = game.puzzle.complete
       ? "SEQUÊNCIA COMPLETA • CRISTAL PRONTO"
       : game.crystalBalanceComplete
-        ? `PAINEL LIBERADO • EQUAÇÕES ${solvedCount}/3`
+        ? `PAINEL LIBERADO • PROTEÇÃO COM SENHA`
         : `DESEQUILÍBRIO CENTRAL: ${game.robots[centerIndex].energy}`;
     hudContentEl.innerHTML = `
       <span class="charge-display">${level.name}</span>
       <span class="key-status ${game.crystalBalanceComplete ? "crystal-ready" : "laser-charging"}">${keyStatus}</span>
-      <span>Agente: <strong>${char.name}</strong></span>
       <span>ONDA E/AÇÃO: +1 • IGUALE AS ENERGIAS DAS EXTREMIDADES</span>
     `;
     missionHelpButtonEl.hidden = !level.mission;
@@ -558,8 +640,6 @@ function updateHud(now = performance.now()) {
   hudContentEl.innerHTML = `
     <span class="charge-display">${level.name}</span>
     <span class="key-status ${keyClass}">${keyStatus}</span>
-    ${level.goal.type === "key" ? `<span class="robot-warning">ROBÔ: <strong>${level.robot.value}</strong></span>` : ""}
-    <span>Agente: <strong>${char.name}</strong></span>
     <span>${level.goal.type === "key"
       ? `FORME <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PONTOS PARA AVANÇAR`
       : `ALCANCE <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PARA DISPARAR`}</span>
@@ -583,12 +663,18 @@ function updateHud(now = performance.now()) {
     : iceWeaponMaterializing
       ? "Arma de gelo em preparação • Aguarde para disparar • Esc: menu"
       : level.goal.type === "key"
-      ? `Mova-se com as setas • Libere energia com E ou Ação sobre botão vermelho • Esc: menu`
-      : `Setas: mover • Aproxime-se da cápsula e pressione "E"/"Ação" para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
+      ? `Mova-se com as setas • Fique sobre o botão vermelho e use E/Ação para liberar energia • Esc: menu`
+      : `Setas: mover • Fique sobre a cápsula e pressione E/Ação para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
 }
 
 function isNear(position, target) {
   return Math.abs(position.col - target.col) + Math.abs(position.row - target.row) <= 1;
+}
+
+function isPlayerAtTile(game, target, now) {
+  return game.playerPos.col === target.col &&
+    game.playerPos.row === target.row &&
+    (!game.move || now - game.move.startedAt >= CONFIG.movementDurationMs);
 }
 
 function activateCellButton(cell, now) {
@@ -602,8 +688,11 @@ function activateCellButton(cell, now) {
     addMessage(cell.button.col, cell.button.row, `RECARREGA EM ${seconds}s`, "warn", now);
     return false;
   }
-  if (!isNear(game.playerPos, cell.button)) {
-    addMessage(cell.button.col, cell.button.row, "APROXIME-SE", "warn", now);
+  if (!isPlayerAtTile(game, cell.button, now)) {
+    const message = game.move && now - game.move.startedAt < CONFIG.movementDurationMs
+      ? "AGUARDE O MOVIMENTO"
+      : "FIQUE SOBRE O BOTÃO";
+    addMessage(cell.button.col, cell.button.row, message, "warn", now);
     return false;
   }
   if (!activateCell(game, cell.id)) return false;
@@ -640,9 +729,19 @@ document.addEventListener("click", (event) => {
   const now = performance.now();
   switch (actionButton.dataset.action) {
     case "begin":
-      showStoryPart(0);
-      showScreen("INSTRUCTIONS");
-      assets.playSound("select");
+      setSoundConsentModal(true);
+      break;
+    case "allow-sound":
+      startStoryWithSound(true);
+      break;
+    case "decline-sound":
+      startStoryWithSound(false);
+      break;
+    case "toggle-sound":
+      if (state.screen === "PLAYING" || state.screen === "WON") {
+        assets.toggleMute();
+        updateSoundToggleButton();
+      }
       break;
     case "next-story":
       showStoryPart(1);
@@ -668,6 +767,12 @@ document.addEventListener("click", (event) => {
       break;
     case "equipment-ready":
       startMissionFromEquipment(now);
+      break;
+    case "equipment-info":
+      if (state.screen === "EQUIPMENT_BRIEFING") openEquipmentInfo(actionButton);
+      break;
+    case "close-equipment-info":
+      closeEquipmentInfo();
       break;
     case "next-level":
       if (state.currentLevelIndex < LEVELS.length - 1) {
@@ -707,9 +812,28 @@ document.addEventListener("click", (event) => {
   }
 });
 
+soundConsentModalEl.addEventListener("keydown", (event) => {
+  if (event.code === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    startStoryWithSound(false);
+  }
+});
+
+equipmentInfoModalEl.addEventListener("keydown", (event) => {
+  if (event.code === "Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    closeEquipmentInfo();
+  }
+});
+
 function updateFlow(now) {
+  if (!soundConsentModalEl.hidden || !equipmentInfoModalEl.hidden) return;
   if (state.screen === "START") {
-    if (input.wasPressed("Enter") || input.wasPressed("Space")) showScreen("INSTRUCTIONS");
+    if (input.wasPressed("Enter") || input.wasPressed("Space")) {
+      setSoundConsentModal(true);
+    }
     return;
   }
 
@@ -728,7 +852,8 @@ function updateFlow(now) {
 
   if (state.screen === "EQUIPMENT_BRIEFING") {
     if (input.wasPressed("Escape")) showScreen("CHARACTER_SELECT");
-    else if (input.wasPressed("Enter") || input.wasPressed("Space")) {
+    else if ((input.wasPressed("Enter") || input.wasPressed("Space")) &&
+        !document.activeElement.classList.contains("equipment-image-button")) {
       startMissionFromEquipment(now);
     }
     return;
@@ -748,40 +873,55 @@ function updateFlow(now) {
 }
 
 function activateNearbyCell(now) {
-  const cell = state.game.cells
-    .filter((item) =>
-      item.ready &&
-      !item.active &&
-      !(state.game.playerPos.col === item.col && state.game.playerPos.row === item.row) &&
-      isNear(state.game.playerPos, item.button)
-    )
+  const game = state.game;
+  const availableCells = game.cells.filter((cell) => cell.ready && !cell.active);
+  const cell = availableCells.find((item) => isPlayerAtTile(game, item.button, now));
+  if (cell) {
+    activateCellButton(cell, now);
+    return;
+  }
+
+  const nearbyCell = availableCells
+    .filter((item) => isNear(game.playerPos, item.button))
     .sort((a, b) => {
-      const distanceA = Math.abs(state.game.playerPos.col - a.button.col) +
-        Math.abs(state.game.playerPos.row - a.button.row);
-      const distanceB = Math.abs(state.game.playerPos.col - b.button.col) +
-        Math.abs(state.game.playerPos.row - b.button.row);
+      const distanceA = Math.abs(game.playerPos.col - a.button.col) +
+        Math.abs(game.playerPos.row - a.button.row);
+      const distanceB = Math.abs(game.playerPos.col - b.button.col) +
+        Math.abs(game.playerPos.row - b.button.row);
       return distanceA - distanceB;
     })[0];
-  if (cell) activateCellButton(cell, now);
+  if (nearbyCell) {
+    const message = game.move && now - game.move.startedAt < CONFIG.movementDurationMs
+      ? "AGUARDE O MOVIMENTO"
+      : "FIQUE SOBRE O BOTÃO";
+    addMessage(nearbyCell.button.col, nearbyCell.button.row, message, "warn", now);
+  }
 }
 
 function collectNearbyCapsule(now) {
   const game = state.game;
   const level = getCurrentLevel();
-  const cell = game.cells
-    .filter((item) =>
-      item.ready &&
-      !item.active &&
-      isNear(game.playerPos, item)
-    )
-    .sort((a, b) => {
-      const distanceA = Math.abs(game.playerPos.col - a.col) +
-        Math.abs(game.playerPos.row - a.row);
-      const distanceB = Math.abs(game.playerPos.col - b.col) +
-        Math.abs(game.playerPos.row - b.row);
-      return distanceA - distanceB;
-    })[0];
-  if (!cell || !activateCell(game, cell.id)) return false;
+  const availableCells = game.cells.filter((cell) => cell.ready && !cell.active);
+  const cell = availableCells.find((item) => isPlayerAtTile(game, item, now));
+  if (!cell) {
+    const nearbyCell = availableCells
+      .filter((item) => isNear(game.playerPos, item))
+      .sort((a, b) => {
+        const distanceA = Math.abs(game.playerPos.col - a.col) +
+          Math.abs(game.playerPos.row - a.row);
+        const distanceB = Math.abs(game.playerPos.col - b.col) +
+          Math.abs(game.playerPos.row - b.row);
+        return distanceA - distanceB;
+      })[0];
+    if (nearbyCell) {
+      const message = game.move && now - game.move.startedAt < CONFIG.movementDurationMs
+        ? "AGUARDE O MOVIMENTO"
+        : "FIQUE SOBRE A CÁPSULA";
+      addMessage(nearbyCell.col, nearbyCell.row, message, "warn", now);
+    }
+    return false;
+  }
+  if (!activateCell(game, cell.id)) return false;
 
   const result = collectCell(game, cell.id, level, now);
   if (!result) return false;
@@ -1175,7 +1315,11 @@ function enterTile(level, col, row, now) {
   }
 
   if (level.exit && col === level.exit.col && row === level.exit.row && game.exitUnlocked) {
-    state.pendingVictory = true;
+    game.exitSequenceStartedAt = now;
+    game.exitSequenceSoundFinished = false;
+    assets.playSound("phaseTransition", () => {
+      if (state.game === game) game.exitSequenceSoundFinished = true;
+    });
   }
 }
 
@@ -1221,6 +1365,18 @@ function updatePlaying(now) {
   }
   if (state.missionModalOpen) return;
 
+  if (game.exitSequenceStartedAt !== null) {
+    if (game.move) {
+      if (now - game.move.startedAt >= CONFIG.movementDurationMs) game.move = null;
+      return;
+    }
+    if (now - game.exitSequenceStartedAt >= CONFIG.exitSequenceAnimationMs &&
+        game.exitSequenceSoundFinished) {
+      showScreen("WON");
+    }
+    return;
+  }
+
   refreshCells(game, now).forEach((cell) => {
     addMessage(
       cell.col,
@@ -1264,10 +1420,6 @@ function updatePlaying(now) {
   if (game.move) {
     if (now - game.move.startedAt >= CONFIG.movementDurationMs) {
       game.move = null;
-      if (state.pendingVictory) {
-        state.pendingVictory = false;
-        showScreen("WON");
-      }
     }
     return;
   }
@@ -1388,11 +1540,14 @@ function updatePlaying(now) {
   game.stepPhase = game.stepPhase === 0 ? 1 : 0;
   enterTile(level, nextCol, nextRow, now);
   checkRobotCollisions(level, now);
-  assets.playSound("step");
+  if (game.exitSequenceStartedAt === null) assets.playSound("step");
 }
 
 function loop(now) {
-  if (input.wasPressed("KeyM")) assets.toggleMute();
+  if (input.wasPressed("KeyM") && (state.screen === "PLAYING" || state.screen === "WON")) {
+    assets.toggleMute();
+    updateSoundToggleButton();
+  }
   handleClicks(now);
 
   if (state.screen === "START" ||
@@ -1442,7 +1597,13 @@ async function init() {
   if (CONFIG.audio.enabled) {
     assets.loadSound("select", CONFIG.audio.select);
     assets.loadSound("step", CONFIG.audio.step);
+    assets.loadSound("introMusic", CONFIG.audio.introMusic);
+    assets.loadSound("mainMusic", CONFIG.audio.mainMusic);
+    assets.loadSound("phaseTransition", CONFIG.audio.phaseTransition);
+    assets.loadSound("teleport", CONFIG.audio.teleport);
+    assets.loadSound("passwordMusic", CONFIG.audio.passwordMusic);
   }
+  updateSoundToggleButton();
   updateCharacterPreview();
   showScreen("START");
   updateHud();

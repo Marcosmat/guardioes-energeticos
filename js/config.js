@@ -7,6 +7,7 @@ export const CONFIG = {
   spriteSourceSize: 32,
   movementDurationMs: 125,
   moveCooldownMs: 125,
+  exitSequenceAnimationMs: 1600,
   mobileCameraBreakpoint: 480,
   mobileTargetTileRatio: 0.12,
   mobileMinTileSizePx: 36,
@@ -71,6 +72,11 @@ export const CONFIG = {
   audio: {
     enabled: true,
     select: "assets/audio/select.wav",
-    step: "assets/audio/step.wav"
+    step: "assets/audio/step.wav",
+    introMusic: "assets/audio/sound_init.mp3",
+    mainMusic: "assets/audio/trilha.mp3",
+    phaseTransition: "assets/audio/entre_fases.mp3",
+    teleport: "assets/audio/teletransp.mp3",
+    passwordMusic: "assets/audio/senha.mp3"
   }
 };

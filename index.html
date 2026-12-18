@@ -14,6 +14,17 @@
       <button class="primary-button" id="startButton" type="button" data-action="begin"></button>
     </section>
 
+    <section class="mission-modal sound-consent-modal" id="soundConsentModal" role="dialog" aria-modal="true" aria-labelledby="soundConsentTitle" hidden>
+      <article class="mission-modal-card">
+        <h2 id="soundConsentTitle">Deseja som?</h2>
+        <p class="mission-modal-summary">Você pode alterar essa opção durante o jogo.</p>
+        <div class="sound-consent-actions">
+          <button class="primary-button" type="button" data-action="allow-sound"><b>SIM</b></button>
+          <button class="primary-button" type="button" data-action="decline-sound"><b>NÃO</b></button>
+        </div>
+      </article>
+    </section>
+
     <section class="flow-screen instructions-screen" id="instructionsScreen" hidden>
       <h1>Missão</h1>
       <article class="story-page" id="storyOpening">
@@ -59,15 +70,19 @@
     </section>
 
     <section class="flow-screen equipment-screen" id="equipmentScreen" hidden>
-      <h1>Equipamentos da Missão</h1>
-      <p class="screen-subtitle"><strong>Tudo pronto para a missão</strong>, <strong id="equipmentAgentName"></strong>?</p>
+      <h1>Estes são seus equipamentos:</h1>
+      
       <div class="equipment-layout" aria-label="Equipamentos que serão usados na missão">
         <figure class="equipment-card equipment-backpack">
-          <img src="assets/equipment/charge-backpack.png" alt="Mochila de carga" />
+          <button class="equipment-image-button" type="button" data-action="equipment-info" data-equipment="backpack" aria-label="Mostrar informações da Mochila de carga" aria-haspopup="dialog" aria-controls="equipmentInfoModal" aria-expanded="false">
+            <img src="assets/equipment/charge-backpack.png" alt="" />
+          </button>
           <figcaption>Mochila de carga</figcaption>
         </figure>
         <figure class="equipment-card equipment-ice-laser">
-          <img src="assets/equipment/ice-laser.png" alt="Arma laser gelado" />
+          <button class="equipment-image-button" type="button" data-action="equipment-info" data-equipment="ice-laser" aria-label="Mostrar informações da Arma laser gelado" aria-haspopup="dialog" aria-controls="equipmentInfoModal" aria-expanded="false">
+            <img src="assets/equipment/ice-laser.png" alt="" />
+          </button>
           <figcaption>Arma laser gelado</figcaption>
         </figure>
         <div class="equipment-agent-stage">
@@ -79,21 +94,40 @@
           />
         </div>
         <figure class="equipment-card equipment-wave-weapon">
-          <img src="assets/equipment/wave-weapon.png" alt="Arma de ondas" />
+          <button class="equipment-image-button" type="button" data-action="equipment-info" data-equipment="wave-weapon" aria-label="Mostrar informações da Arma de ondas" aria-haspopup="dialog" aria-controls="equipmentInfoModal" aria-expanded="false">
+            <img src="assets/equipment/wave-weapon.png" alt="" />
+          </button>
           <figcaption>Arma de ondas</figcaption>
         </figure>
         <figure class="equipment-card equipment-teleport-watch">
-          <img src="assets/equipment/teleport-watch.png" alt="Relógio de teletransporte" />
+          <button class="equipment-image-button" type="button" data-action="equipment-info" data-equipment="teleport-watch" aria-label="Mostrar informações do Relógio de teletransporte" aria-haspopup="dialog" aria-controls="equipmentInfoModal" aria-expanded="false">
+            <img src="assets/equipment/teleport-watch.png" alt="" />
+          </button>
           <figcaption>Relógio de teletransporte</figcaption>
         </figure>
       </div>
+      <p class="screen-subtitle"><strong>Tudo pronto para a missão</strong>, <strong id="equipmentAgentName"></strong>?</p>
       <button class="primary-button" type="button" data-action="equipment-ready">PRONTO</button>
     </section>
 
     <section class="game-screen" id="gameScreen" hidden>
       <header class="hud" id="hud">
         <div class="hud-content" id="hudContent"></div>
-        <button class="mission-help-button" id="missionHelpButton" type="button" aria-label="Mostrar instruções da Missão 1">?</button>
+        <div class="game-header-actions">
+          <span class="agent-name-display" id="agentNameDisplay"></span>
+          <div class="game-header-buttons">
+            <button
+              class="sound-toggle-button"
+              id="soundToggleButton"
+              type="button"
+              data-action="toggle-sound"
+              aria-label="Ativar som"
+              aria-pressed="false"
+              title="Ativar ou desativar som"
+            >♫</button>
+            <button class="mission-help-button" id="missionHelpButton" type="button" aria-label="Mostrar instruções da Missão 1">?</button>
+          </div>
+        </div>
       </header>
       <div class="game-layout">
         <div class="canvas-wrapper">
@@ -362,6 +396,14 @@
     </article>
   </section>
 
+  <div class="mission-modal equipment-info-modal" id="equipmentInfoModal" role="dialog" aria-modal="true" aria-labelledby="equipmentInfoTitle" aria-describedby="equipmentInfoDescription" hidden>
+    <article class="mission-modal-card">
+      <h2 id="equipmentInfoTitle"></h2>
+      <p class="mission-modal-summary" id="equipmentInfoDescription"></p>
+      <button class="primary-button" type="button" data-action="close-equipment-info">OK</button>
+    </article>
+  </div>
+
   <div class="mission-modal" id="missionModal" role="dialog" aria-modal="true" aria-labelledby="missionModalTitle" hidden>
     <article class="mission-modal-card">
       <h2 id="missionModalTitle">Missão 1: Infiltração</h2>
@@ -383,7 +425,7 @@
       <ol class="mission-modal-steps">
         <li>Observe cada continha: cada uma desbloqueia um número da senha.</li>
         <li>Use o teclado para digitar a resposta e aperte ENTER.</li>
-        <li>A régua acima tem um ponteiro móvel, pode te ajudar...</li>
+        <li>A régua abaixo tem um ponteiro móvel, pode te ajudar...</li>
         <li>Após descobrir os três dígitos, toque no relógio para teletransportar o cristal.</li>
       </ol>
       <button class="primary-button" type="button" data-action="close-console-help">Entendi</button>

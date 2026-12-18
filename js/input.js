@@ -9,7 +9,11 @@ export class InputHandler {
     window.addEventListener("keydown", (e) => {
       const code = e.code;
       const isRangeSlider = e.target instanceof HTMLInputElement && e.target.type === "range";
-      if (!isRangeSlider && ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+      const isNativeActionButton = e.target instanceof HTMLButtonElement &&
+        (e.target.classList.contains("equipment-image-button") ||
+          e.target.closest(".equipment-info-modal"));
+      if (!isRangeSlider && !isNativeActionButton &&
+          ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
         e.preventDefault();
       }
       if (!this.keysDown.has(code)) {

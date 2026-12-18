@@ -26,7 +26,7 @@ export const LEVELS = [
       title: "Missão 1: Infiltração",
       summary: "SOME EXATAMENTE 10 PONTOS NA BARRA PARA MATERIALIZAR A CHAVE DE ACESSO",
       steps: [
-        "Aperte o botão vermelho (letra \"E\" ou botão \"Ação\") para liberar uma energia",
+        "Fique sobre o botão vermelho e aperte E ou Ação para liberar uma energia",
         "Junte energias que resultam no valor de soma 10",
         "Uma chave será materializada ao alcançar o valor. Pegue-a",
         "Saia da Camada 1"
@@ -93,7 +93,7 @@ export const LEVELS = [
       title: "Missão 2: Tiro gelado",
       summary: "Sua arma de laser frio fica pronta com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
-        "Aproxime-se das cápsulas e pressione \"E\"/\"AÇÃO\" para coletá-las",
+        "Fique sobre cada cápsula e pressione E/AÇÃO para coletá-la",
         "Os robôs aumentam a temperatura da sua arma",
         "Evite contato com os robôs ou com o campo de calor",
         "Use 'E' ou 'AÇÃO' para atirar na direção do robô central",

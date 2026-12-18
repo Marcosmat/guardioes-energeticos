@@ -13,6 +13,23 @@ function smoothstep(value) {
   return clamped * clamped * (3 - 2 * clamped);
 }
 
+function getExitDoorOpenAmount(game, now) {
+  if (game.exitSequenceStartedAt === null) return 0;
+  const duration = CONFIG.exitSequenceAnimationMs;
+  const elapsed = Math.max(0, now - game.exitSequenceStartedAt);
+  const openingEnd = duration * 0.2;
+  const closingStart = duration * 0.72;
+  if (elapsed < openingEnd) return elapsed / openingEnd;
+  if (elapsed < closingStart) return 1;
+  return 1 - Math.min(1, (elapsed - closingStart) / (duration - closingStart));
+}
+
+function getExitEntryProgress(game, now) {
+  if (game.exitSequenceStartedAt === null) return 0;
+  const progress = (now - game.exitSequenceStartedAt) / CONFIG.exitSequenceAnimationMs;
+  return smoothstep((progress - 0.18) / 0.48);
+}
+
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas;
@@ -2198,29 +2215,46 @@ export class Renderer {
     const x = CONFIG.levelMapOffsetX + level.exit.col * tile;
     const y = CONFIG.levelMapOffsetY + level.exit.row * tile;
     const unlocked = game.exitUnlocked;
+    const exitSequenceActive = game.exitSequenceStartedAt !== null;
+    const doorOpenAmount = getExitDoorOpenAmount(game, now);
     if (unlocked && level.goal.type === "freeze-guardian") {
       const blinkOn = Math.floor(now / CONFIG.goalBlinkIntervalMs) % 2 === 0;
       ctx.save();
-      ctx.globalAlpha = blinkOn ? 1 : 0.25;
+      ctx.globalAlpha = exitSequenceActive || blinkOn ? 1 : 0.25;
       this.drawPortal(level.exit.col, level.exit.row);
+      if (exitSequenceActive) {
+        ctx.globalAlpha = 1 - doorOpenAmount;
+        ctx.fillStyle = "#18303b";
+        ctx.fillRect(x + 14, y + 12, 20, 26);
+        ctx.fillStyle = CONFIG.colors.accent;
+        ctx.fillRect(x + 17, y + 24, 14, 2);
+      }
       ctx.restore();
       return;
     }
     const blinkOn = Math.floor(now / CONFIG.goalBlinkIntervalMs) % 2 === 0;
     ctx.save();
-    if (unlocked) ctx.globalAlpha = blinkOn ? 1 : 0.25;
+    if (unlocked && !exitSequenceActive) ctx.globalAlpha = blinkOn ? 1 : 0.25;
     ctx.fillStyle = "#533d25";
     ctx.fillRect(x + 7, y + 4, 34, 40);
-    ctx.fillStyle = unlocked ? CONFIG.colors.unlockedDoor : CONFIG.colors.lockedDoor;
-    ctx.fillRect(x + 11, y + 7, 26, 35);
     ctx.fillStyle = "#263945";
     ctx.fillRect(x + 14, y + 11, 20, 31);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 11, y + 7, 26, 35);
+    ctx.clip();
+    const panelY = y + 7 - doorOpenAmount * 35;
+    ctx.fillStyle = unlocked ? CONFIG.colors.unlockedDoor : CONFIG.colors.lockedDoor;
+    ctx.fillRect(x + 11, panelY, 26, 35);
+    ctx.fillStyle = "#263945";
+    ctx.fillRect(x + 14, panelY + 4, 20, 31);
     ctx.fillStyle = unlocked ? CONFIG.colors.unlockedDoor : CONFIG.colors.accent;
-    ctx.fillRect(x + 17, y + 16, 14, 3);
-    ctx.fillRect(x + 17, y + 24, 14, 3);
-    ctx.fillRect(x + 17, y + 32, 14, 3);
+    ctx.fillRect(x + 17, panelY + 9, 14, 3);
+    ctx.fillRect(x + 17, panelY + 17, 14, 3);
+    ctx.fillRect(x + 17, panelY + 25, 14, 3);
     ctx.fillStyle = unlocked ? CONFIG.colors.positive : CONFIG.colors.amber;
-    ctx.fillRect(x + 30, y + 21, 2, 2);
+    ctx.fillRect(x + 30, panelY + 14, 2, 2);
+    ctx.restore();
     ctx.restore();
   }
 
@@ -2832,7 +2866,12 @@ export class Renderer {
     const characterSize = playerRow >= level.rows - 1
       ? tile
       : Math.round(tile * 1.12);
-    const characterInset = (characterSize - tile) / 2;
+    const isExitSequence = game.exitSequenceStartedAt !== null &&
+      level.exit &&
+      game.playerPos.col === level.exit.col &&
+      game.playerPos.row === level.exit.row;
+    const exitEntryProgress = isExitSequence ? getExitEntryProgress(game, now) : 0;
+    const playerVisibleInScene = !isExitSequence || exitEntryProgress < 0.9;
     if (game.crystalReleasedAt !== null) {
       const progress = Math.min(1, (now - game.crystalReleasedAt) / CONFIG.crystalTeleportMs);
       this.drawTeleportEffect(game.playerPos, level.crystal, now, game.crystalReleasedAt);
@@ -2852,20 +2891,29 @@ export class Renderer {
       );
       ctx.restore();
     } else {
+      const exitingCharacterSize = isExitSequence
+        ? Math.max(1, Math.round(characterSize * (1 - exitEntryProgress * 0.82)))
+        : characterSize;
+      ctx.save();
+      ctx.globalAlpha = 1 - exitEntryProgress;
       this.drawCharacterSprite(
         character,
-        CONFIG.levelMapOffsetX + playerCol * tile - characterInset,
-        CONFIG.levelMapOffsetY + playerRow * tile - characterInset,
-        characterSize,
+        CONFIG.levelMapOffsetX + playerCol * tile + (tile - exitingCharacterSize) / 2,
+        CONFIG.levelMapOffsetY + playerRow * tile + (tile - exitingCharacterSize) / 2,
+        exitingCharacterSize,
         game.facing,
         game.move ? game.stepPhase : 0
       );
+      ctx.restore();
     }
-    if (level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal") {
+    if (playerVisibleInScene &&
+        (level.goal.type === "freeze-guardian" || level.goal.type === "restore-crystal")) {
       this.drawIceWeapon(game.playerPos, game.facing);
     }
-    this.drawPlayerShock(playerCol, playerRow, now, game.playerStunnedUntil);
-    this.drawPlayerIndicator(playerCol, playerRow, game.facing, now);
+    if (playerVisibleInScene) {
+      this.drawPlayerShock(playerCol, playerRow, now, game.playerStunnedUntil);
+      this.drawPlayerIndicator(playerCol, playerRow, game.facing, now);
+    }
     this.drawFloatingTexts(game.messages, now);
     ctx.restore();
 
@@ -3031,13 +3079,15 @@ export class Renderer {
         cellSize - 2
       );
     });
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(
-      mapX + Math.round(playerCol * cellSize) + 1,
-      mapY + Math.round(playerRow * cellSize) + 1,
-      cellSize - 2,
-      cellSize - 2
-    );
+    if (game.exitSequenceStartedAt === null) {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(
+        mapX + Math.round(playerCol * cellSize) + 1,
+        mapY + Math.round(playerRow * cellSize) + 1,
+        cellSize - 2,
+        cellSize - 2
+      );
+    }
     ctx.restore();
   }
 
