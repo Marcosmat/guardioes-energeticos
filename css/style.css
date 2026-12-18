@@ -759,6 +759,11 @@ body {
     white-space: normal;
   }
 
+  .game-screen .key-status.laser-charging,
+  .game-screen .key-status.laser-ready {
+    min-height: calc(3.75em + 12px);
+  }
+
   .game-screen .controls-hint {
     font-size: clamp(11px, 3vw, 13px);
     line-height: 1.3;

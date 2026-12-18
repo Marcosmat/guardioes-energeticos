@@ -77,7 +77,7 @@ const DIRECTION_KEYS = {
   down: ["ArrowDown", "KeyS"]
 };
 const EQUIPMENT_DESCRIPTIONS = {
-  backpack: "Guarda até 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
+  backpack: "Guarda 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
   "ice-laser": "Arma laser que pode resfriar objetos quando chega a 10 negativos",
   "wave-weapon": "arma que dispara ondas radioativas que aumentam calor de objetos em 1 ponto",
   "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
@@ -606,7 +606,7 @@ function updateHud(now = performance.now()) {
         : `META: ${targetCharge}`
     : game.charge === targetCharge
       ? iceWeaponMaterializing
-        ? `TEMP: ${game.charge}°C • ARMA DE GELO EM PREPARAÇÃO`
+        ? `TEMP: ${game.charge}°C • CARREGANDO...`
         : `TEMP: ${game.charge}°C • ARMA DE GELO PRONTA`
       : `TEMP: ${game.charge} • LASER EM ${targetCharge}`;
   const keyClass = level.goal.type === "key"
@@ -637,9 +637,7 @@ function updateHud(now = performance.now()) {
     ? state.currentLevelIndex < LEVELS.length - 1
       ? "Fase concluída • Próxima fase no botão acima • R para reiniciar • Esc para menu"
       : "Fase concluída • R para reiniciar • Esc para voltar ao menu"
-    : iceWeaponMaterializing
-      ? "Arma de gelo em preparação • Aguarde para disparar • Esc: menu"
-      : level.goal.type === "key"
+    : level.goal.type === "key"
       ? `Mova-se com as setas • Fique sobre o botão vermelho e use E/Ação para liberar energia • Esc: menu`
       : `Setas: mover • Fique sobre a cápsula e pressione E/Ação para coletar • Dispare em -10 • Robôs móveis aquecem ao contato; o guardião tem campo de calor • Esc: menu`;
 }

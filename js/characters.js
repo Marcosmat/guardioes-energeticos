@@ -2,7 +2,7 @@ export const CHARACTERS = [
   {
     id: "caio",
     name: "Caio",
-    role: "Eng. robótica",
+    role: "Engenharia robótica",
     sprite: "assets/sprites/hero_01.png",
     portrait: "assets/portraits/caio.jpeg",
     equipmentPortrait: "assets/equipment/agents/caio.png",
@@ -44,7 +44,7 @@ export const CHARACTERS = [
   {
     id: "davi",
     name: "Davi",
-    role: "Técnico de energia",
+    role: "Computação quântica",
     sprite: "assets/sprites/hero_03.png",
     portrait: "assets/portraits/davi.jpeg",
     equipmentPortrait: "assets/equipment/agents/davi.png",
@@ -65,7 +65,7 @@ export const CHARACTERS = [
   {
     id: "bia",
     name: "Bia",
-    role: "Eng. de sistemas",
+    role: "Engenharia de sistemas",
     sprite: "assets/sprites/hero_04.png",
     portrait: "assets/portraits/bia.jpeg",
     equipmentPortrait: "assets/equipment/agents/bia.png",
