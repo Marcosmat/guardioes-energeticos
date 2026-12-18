@@ -12,6 +12,7 @@ import {
   createGameState,
   getRobotDefinitions,
   getRobotPosition,
+  getRobotVisualPosition,
   refreshCells,
   robotCollidesWithPlayer,
   submitPuzzleAnswer
@@ -518,7 +519,7 @@ function updateHud(now = performance.now()) {
     : game.charge === targetCharge
       ? iceWeaponMaterializing
         ? `TEMP: ${game.charge} • ARMA DE GELO EM PREPARAÇÃO`
-        : `TEMP: ${game.charge} • LASER ARMADO`
+        : `TEMP: ${game.charge} • ARMA DE GELO PRONTA`
       : `TEMP: ${game.charge} • LASER EM ${targetCharge}`;
   const keyClass = level.goal.type === "key"
     ? game.hasKey ? "collected" : game.keySpawned ? "available" : "locked"
@@ -534,6 +535,16 @@ function updateHud(now = performance.now()) {
       ? `FORME <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PONTOS PARA AVANÇAR`
       : `ALCANCE <b>EXATAMENTE</b> <strong style="font-size: 1.3em;">${targetCharge}</strong> PARA DISPARAR`}</span>
   `;
+  if (level.goal.type === "freeze-guardian" &&
+      game.charge === targetCharge &&
+      !iceWeaponMaterializing) {
+    const laserStatusEl = hudContentEl.querySelector(".key-status");
+    const blinkOn = Math.floor(now / 500) % 2 === 0;
+    laserStatusEl.style.opacity = blinkOn ? "1" : "0.42";
+    laserStatusEl.style.boxShadow = blinkOn
+      ? "0 0 0 2px #257f9b, 0 0 16px rgba(111, 226, 255, 0.95)"
+      : "0 0 0 2px #257f9b, 0 0 4px rgba(111, 226, 255, 0.35)";
+  }
   missionHelpButtonEl.hidden = !level.mission;
   missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
   hintEl.textContent = state.screen === "WON"
@@ -748,6 +759,14 @@ function shockPlayerAwayFromSentry(level, robotPosition, robotIndex, now) {
   const game = state.game;
   const robotState = game.robots[robotIndex];
   const from = { ...game.playerPos };
+  if (level.goal.type === "key" || level.goal.type === "freeze-guardian") {
+    game.collisionEffect = {
+      col: robotPosition.col,
+      row: robotPosition.row,
+      startedAt: now,
+      scale: level.goal.type === "freeze-guardian" ? 1.32 : 1
+    };
+  }
 
   let colDirection = Math.sign(game.playerPos.col - robotPosition.col);
   let rowDirection = Math.sign(game.playerPos.row - robotPosition.row);
@@ -824,9 +843,19 @@ function checkRobotCollisions(level, now) {
       }
       return;
     }
-    if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index)) return;
+    if (now < robotState.readyAt || !robotCollidesWithPlayer(game, level, index, now)) return;
 
-    const robotPosition = getRobotPosition(game, level, index);
+    const robotPosition = getRobotVisualPosition(game, level, index, now);
+    if (level.goal.type === "key" || level.goal.type === "freeze-guardian") {
+      const isHeatField = level.goal.type === "freeze-guardian" &&
+        robot.kind === "guardian";
+      game.collisionEffect = {
+        col: isHeatField ? game.playerPos.col : robotPosition.col,
+        row: isHeatField ? game.playerPos.row : robotPosition.row,
+        startedAt: now,
+        scale: isHeatField ? 1.58 : level.goal.type === "freeze-guardian" ? 1.32 : 1
+      };
+    }
     const result = applyChargeDelta(game, robot.value, level, now);
     robotState.readyAt = now + CONFIG.robot.collisionCooldownMs;
     const valueText = `${robot.value > 0 ? "+" : ""}${robot.value}`;
@@ -1091,7 +1120,7 @@ function enterTile(level, col, row, now) {
   if (game.keySpawned && !game.hasKey && col === level.key.col && row === level.key.row) {
     game.hasKey = true;
     game.exitUnlocked = true;
-    addMessage(col, row, "CHAVE!", "warn", now);
+    addMessage(col, row, "CHAVE COLETADA!", "warn", now);
     assets.playSound("select");
   }
 
@@ -1257,13 +1286,13 @@ function updatePlaying(now) {
     return;
   }
 
-  if (level.goal.type === "freeze-guardian" && game.charge === level.goal.targetCharge) {
+  if (level.goal.type === "freeze-guardian") {
     const guardianIndex = getRobotDefinitions(level)
       .findIndex((robot) => robot.id === level.goal.guardianId);
     const guardian = getRobotPosition(game, level, guardianIndex);
     if (guardian.col === nextCol && guardian.row === nextRow &&
         game.robots[guardianIndex].destroyedAt === null) {
-      addMessage(nextCol, nextRow, "APONTE E PRESSIONE E", "warn", now);
+      shockPlayerAwayFromSentry(level, guardian, guardianIndex, now);
       return;
     }
   }

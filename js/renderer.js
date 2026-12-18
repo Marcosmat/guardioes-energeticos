@@ -1116,28 +1116,44 @@ export class Renderer {
     ctx.fillStyle = poweredDown
       ? "#596367"
       : isThermalRobot ? "#a91e37" : CONFIG.colors.robotBadge;
-    const badgeX = isCentralRobot ? 14 : 17;
-    const badgeWidth = isCentralRobot ? 36 : 30;
-    ctx.fillRect(badgeX, 39, badgeWidth, 13);
+    const isGuardian = robot.kind === "guardian";
+    const badgeX = isCentralRobot ? 12 : isGuardian ? 15 : 15;
+    const badgeWidth = isCentralRobot ? 40 : isGuardian ? 34 : 34;
+    const badgeHeight = isCentralRobot ? 15 : isGuardian ? 15 : 14;
+    ctx.fillRect(badgeX, 38, badgeWidth, badgeHeight);
     ctx.strokeStyle = poweredDown ? "#abb3b6" : "#ffe4e7";
     ctx.lineWidth = 2;
-    ctx.strokeRect(badgeX, 39, badgeWidth, 13);
+    ctx.strokeRect(badgeX, 38, badgeWidth, badgeHeight);
     ctx.fillStyle = poweredDown
       ? "#d0d5d6"
       : (robot.balanceRole || robot.kind === "laser-guard")
         ? "#ffffff"
         : CONFIG.colors.negative;
-    ctx.font = (robot.balanceRole || robot.kind === "laser-guard")
-      ? "bold 8px 'Courier New', monospace"
-      : "bold 12px 'Courier New', monospace";
+    ctx.font = robot.balanceRole
+      ? "bold 10px 'Courier New', monospace"
+      : robot.kind === "laser-guard"
+        ? "bold 10px 'Courier New', monospace"
+        : isGuardian
+          ? "900 18px 'Arial Black', Arial, sans-serif"
+          : "900 16px 'Arial Black', Arial, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(
-      robot.balanceRole
-        ? (poweredDown ? "OFF" : isCentralRobot ? "CORE" : "ON")
-        : robot.kind === "laser-guard" ? "LASER" : `${robot.value > 0 ? "+" : ""}${robot.value}`,
-      32,
-      49
-    );
+    ctx.textBaseline = "alphabetic";
+    const badgeText = robot.balanceRole
+      ? (poweredDown ? "OFF" : isCentralRobot ? "CORE" : "ON")
+      : robot.kind === "laser-guard" ? "LASER" : `${robot.value > 0 ? "+" : ""}${robot.value}`;
+    ctx.shadowColor = poweredDown ? "transparent" : "#02080d";
+    ctx.shadowBlur = 2;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#07131c";
+    ctx.strokeText(badgeText, 32, 50);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = poweredDown
+      ? "#d0d5d6"
+      : isGuardian
+        ? "#fff4a8"
+        : "#ffffff";
+    ctx.fillText(badgeText, 32, 50);
     ctx.restore();
   }
 
@@ -1175,6 +1191,62 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     });
+    ctx.restore();
+  }
+
+  drawCollisionArc(effect, now) {
+    if (!effect) return;
+    const elapsed = now - effect.startedAt;
+    if (elapsed < 0 || elapsed > CONFIG.robot.collisionEffectMs) return;
+
+    const ctx = this.ctx;
+    const tile = CONFIG.tileSize;
+    const centerX = CONFIG.levelMapOffsetX + (effect.col + 0.5) * tile;
+    const centerY = CONFIG.levelMapOffsetY + (effect.row + 0.5) * tile;
+    const progress = elapsed / CONFIG.robot.collisionEffectMs;
+    const fade = 1 - progress;
+    const effectScale = effect.scale || 1;
+    const radius = tile * (0.24 + progress * 0.42) * effectScale;
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    ctx.globalAlpha = fade;
+    ctx.shadowColor = "#80efff";
+    ctx.shadowBlur = 12;
+    ctx.strokeStyle = "#dfffff";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, -Math.PI * 0.92, -Math.PI * 0.12);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#42daf4";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.82, Math.PI * 0.08, Math.PI * 0.88);
+    ctx.stroke();
+
+    ctx.globalAlpha = fade * 0.9;
+    ctx.fillStyle = "#efffff";
+    for (let spark = 0; spark < 6; spark++) {
+      const angle = (spark / 6) * Math.PI * 2 + elapsed * 0.012;
+      const distance = radius * (0.72 + (spark % 2) * 0.28);
+      const length = tile * (0.08 + (spark % 3) * 0.025) * effectScale;
+      ctx.beginPath();
+      ctx.moveTo(
+        Math.cos(angle) * distance,
+        Math.sin(angle) * distance
+      );
+      ctx.lineTo(
+        Math.cos(angle) * (distance + length),
+        Math.sin(angle) * (distance + length)
+      );
+      ctx.strokeStyle = spark % 2 ? "#72efff" : "#fff1a1";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1229,11 +1301,6 @@ export class Renderer {
     const tile = CONFIG.tileSize;
     const centerX = CONFIG.levelMapOffsetX + (position.col + 0.5) * tile;
     const topY = CONFIG.levelMapOffsetY + position.row * tile - 29;
-    const roleLabel = {
-      left: "ESQUERDA",
-      center: "CENTRO",
-      right: "DIREITA"
-    }[robot.balanceRole];
     const isBalanced = robot.balanceRole === "center" && robotState.energy === 0;
     const accent = game.crystalBalanceComplete
       ? "#b3bec2"
@@ -1260,15 +1327,20 @@ export class Renderer {
     ctx.strokeRect(centerX - 38, topY + 1, 76, 25);
     ctx.shadowBlur = 0;
     ctx.textAlign = "center";
-    ctx.fillStyle = "#d9faff";
-    ctx.font = "bold 8px 'Courier New', monospace";
-    ctx.fillText(roleLabel, centerX, topY + 10);
     ctx.fillStyle = accent;
-    ctx.font = "900 14px 'Arial Black', Arial, sans-serif";
+    ctx.font = "900 18px 'Arial Black', Arial, sans-serif";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "#07131c";
+    ctx.strokeText(
+      `${robotState.energy > 0 ? "+" : ""}${robotState.energy}`,
+      centerX,
+      topY + 18
+    );
     ctx.fillText(
       `${robotState.energy > 0 ? "+" : ""}${robotState.energy}`,
       centerX,
-      topY + 23
+      topY + 18
     );
     ctx.restore();
   }
@@ -2754,6 +2826,9 @@ export class Renderer {
     this.drawGuardLasers(game.guardLasers, now);
     this.drawLaser(game.laser, now);
     this.drawEnergyWave(game.energyWave, now);
+    if (level.goal.type === "key" || level.goal.type === "freeze-guardian") {
+      this.drawCollisionArc(game.collisionEffect, now);
+    }
     const characterSize = playerRow >= level.rows - 1
       ? tile
       : Math.round(tile * 1.12);

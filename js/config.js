@@ -59,7 +59,8 @@ export const CONFIG = {
     collisionCooldownMs: 1250,
     laserCooldownMs: 1800,
     laserStunMs: 500,
-    laserDurationMs: 260
+    laserDurationMs: 260,
+    collisionEffectMs: 650
   },
   crystalTeleportMs: 3200,
   keyMaterializationMs: 2000,

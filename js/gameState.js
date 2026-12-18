@@ -72,6 +72,7 @@ export function createGameState(level, now) {
     robots,
     laser: null,
     energyWave: null,
+    collisionEffect: null,
     crystalBalanceComplete: false,
     crystalBarrierOpenedAt: null,
     robotRetractionStartedAt: null,
@@ -142,12 +143,22 @@ export function applyChargeDelta(game, delta, level, now) {
   let reflectedAt = null;
   const { min, max } = level.numberLine;
 
-  while (value > max || (level.numberLine.reflectBelowMin && value < min)) {
-    const boundary = value > max ? max : min;
-    const overflow = Math.abs(value - boundary);
-    value = boundary === max ? max - overflow : min + overflow;
-    reflected += overflow;
-    reflectedAt = boundary;
+  if (level.goal.type === "freeze-guardian") {
+    if (value < min) {
+      reflected = min - value;
+      value = min + reflected;
+      reflectedAt = min;
+    } else if (value > max) {
+      value = max;
+    }
+  } else {
+    while (value > max || (level.numberLine.reflectBelowMin && value < min)) {
+      const boundary = value > max ? max : min;
+      const overflow = Math.abs(value - boundary);
+      value = boundary === max ? max - overflow : min + overflow;
+      reflected += overflow;
+      reflectedAt = boundary;
+    }
   }
 
   const hitLowerLimit = value < min;
@@ -259,11 +270,32 @@ export function getRobotPosition(game, level, index = 0) {
   return robot.route[game.robots[index].routeIndex];
 }
 
-export function robotCollidesWithPlayer(game, level, index = 0) {
+export function getRobotVisualPosition(game, level, index = 0, now = 0) {
+  const robot = getRobotDefinitions(level)[index];
+  const robotState = game.robots[index];
+  if (robotState.retractionPosition) return { ...robotState.retractionPosition };
+  if (!robotState.move) return getRobotPosition(game, level, index);
+
+  const progress = Math.min(1, Math.max(0,
+    (now - robotState.move.startedAt) / CONFIG.robot.moveDurationMs));
+  const eased = progress * progress * (3 - 2 * progress);
+  return {
+    col: robotState.move.from.col +
+      (robotState.move.to.col - robotState.move.from.col) * eased,
+    row: robotState.move.from.row +
+      (robotState.move.to.row - robotState.move.from.row) * eased
+  };
+}
+
+export function robotCollidesWithPlayer(game, level, index = 0, now = 0) {
   if (game.robots[index].destroyedAt !== null) return false;
   const robotDefinition = getRobotDefinitions(level)[index];
-  const robot = getRobotPosition(game, level, index);
-  const distance = Math.abs(robot.col - game.playerPos.col) +
-    Math.abs(robot.row - game.playerPos.row);
-  return distance <= (robotDefinition.heatRadius || 0);
+  const robot = getRobotVisualPosition(game, level, index, now);
+  const colDistance = Math.abs(robot.col - game.playerPos.col);
+  const rowDistance = Math.abs(robot.row - game.playerPos.row);
+  if (!robotDefinition.heatRadius) {
+    return colDistance <= 0.05 && rowDistance <= 0.05;
+  }
+  const distance = colDistance + rowDistance;
+  return distance <= robotDefinition.heatRadius;
 }
