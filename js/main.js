@@ -78,7 +78,7 @@ const DIRECTION_KEYS = {
 };
 const EQUIPMENT_DESCRIPTIONS = {
   backpack: "Guarda 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
-  "ice-laser": "Arma laser que pode resfriar objetos quando chega a 10 negativos",
+  "ice-laser": "Arma laser que pode resfriar objetos quando chega à temperatura de 10 negativos",
   "wave-weapon": "arma que dispara ondas radioativas que aumentam calor de objetos em 1 ponto",
   "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
 };
