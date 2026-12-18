@@ -18,6 +18,7 @@ import {
   submitPuzzleAnswer
 } from "./gameState.js";
 
+const EQUIPMENT_SCREEN_ENABLED = true;
 const canvas = document.getElementById("gameCanvas");
 const CANVAS_WIDTH = canvas.width;
 const CANVAS_HEIGHT = canvas.height;
@@ -33,10 +34,13 @@ const victoryScreenEl = document.getElementById("victoryScreen");
 const storyOpeningEl = document.getElementById("storyOpening");
 const storyMissionEl = document.getElementById("storyMission");
 const characterScreenEl = document.getElementById("characterScreen");
+const equipmentScreenEl = document.getElementById("equipmentScreen");
 const gameScreenEl = document.getElementById("gameScreen");
 const characterPreviewCanvas = document.getElementById("characterPreview");
 const characterNameEl = document.getElementById("characterName");
 const characterRoleEl = document.getElementById("characterRole");
+const equipmentAgentNameEl = document.getElementById("equipmentAgentName");
+const equipmentAgentPortraitEl = document.getElementById("equipmentAgentPortrait");
 const missionModalEl = document.getElementById("missionModal");
 const missionHelpButtonEl = document.getElementById("missionHelpButton");
 const missionModalTitleEl = document.getElementById("missionModalTitle");
@@ -52,6 +56,7 @@ const consoleKeypadEl = document.getElementById("consoleKeypad");
 const consoleAssistSliderEl = document.getElementById("crystalAssistSlider");
 const consoleAssistValueEl = document.getElementById("crystalAssistValue");
 const consoleAssistScaleEl = document.querySelector(".console-assist-scale");
+const consoleAssistSequencesEl = document.getElementById("consoleAssistSequences");
 const consoleAssistPointerEl = document.getElementById("consoleAssistPointer");
 const activateCrystalButtonEl = document.getElementById("activateCrystalButton");
 const consoleHelpModalEl = document.getElementById("consoleHelpModal");
@@ -274,9 +279,24 @@ consoleScreenEl.addEventListener("keydown", (event) => {
 
 function updateConsoleAssistMeter() {
   const value = Number(consoleAssistSliderEl.value);
-  const index = value - Number(consoleAssistSliderEl.min);
+  const min = Number(consoleAssistSliderEl.min);
+  const max = Number(consoleAssistSliderEl.max);
+  const index = value - min;
   const cells = consoleAssistScaleEl.children;
   consoleAssistPointerEl.style.left = `${((index + 0.5) / cells.length) * 100}%`;
+  const sequenceLabels = [];
+  for (let distance = 1; distance <= value - min; distance++) {
+    sequenceLabels.push({ distance, cellIndex: index - distance });
+  }
+  for (let distance = 1; distance <= max - value; distance++) {
+    sequenceLabels.push({ distance, cellIndex: index + distance });
+  }
+  consoleAssistSequencesEl.replaceChildren(...sequenceLabels.map(({ distance, cellIndex }) => {
+    const label = document.createElement("span");
+    label.textContent = String(distance);
+    label.style.left = `${((cellIndex + 0.5) / cells.length) * 100}%`;
+    return label;
+  }));
   Array.from(cells).forEach((cell, cellIndex) => {
     cell.classList.toggle("is-current", cellIndex === index);
   });
@@ -297,6 +317,7 @@ function showScreen(screen) {
   startScreenEl.hidden = screen !== "START";
   instructionsScreenEl.hidden = screen !== "INSTRUCTIONS";
   characterScreenEl.hidden = screen !== "CHARACTER_SELECT";
+  equipmentScreenEl.hidden = screen !== "EQUIPMENT_BRIEFING";
   gameScreenEl.hidden = screen !== "PLAYING" && screen !== "WON";
   gameScreenEl.classList.toggle("is-final-victory", isFinalVictory);
   victoryScreenEl.hidden = !isFinalVictory;
@@ -316,6 +337,9 @@ function updateCharacterPreview() {
   characterNameEl.textContent = character.name;
   characterRoleEl.textContent = character.role;
   characterPreviewCanvas.setAttribute("aria-label", `Prévia de ${character.name}`);
+  equipmentAgentNameEl.textContent = character.name;
+  equipmentAgentPortraitEl.src = character.equipmentPortrait;
+  equipmentAgentPortraitEl.alt = `${character.name}, agente escolhido para a missão`;
   characterPreviewRenderer.clear();
   characterPreviewRenderer.drawAgentPortrait(character);
 }
@@ -429,6 +453,11 @@ function requestMobileFullscreen() {
     });
 }
 
+function startMissionFromEquipment(now) {
+  requestMobileFullscreen();
+  startLevel(0, now);
+}
+
 window.addEventListener("resize", scheduleResponsiveLayout);
 window.addEventListener("orientationchange", scheduleResponsiveLayout);
 document.addEventListener("fullscreenchange", scheduleResponsiveLayout);
@@ -518,8 +547,8 @@ function updateHud(now = performance.now()) {
         : `META: ${targetCharge}`
     : game.charge === targetCharge
       ? iceWeaponMaterializing
-        ? `TEMP: ${game.charge} • ARMA DE GELO EM PREPARAÇÃO`
-        : `TEMP: ${game.charge} • ARMA DE GELO PRONTA`
+        ? `TEMP: ${game.charge}°C • ARMA DE GELO EM PREPARAÇÃO`
+        : `TEMP: ${game.charge}°C • ARMA DE GELO PRONTA`
       : `TEMP: ${game.charge} • LASER EM ${targetCharge}`;
   const keyClass = level.goal.type === "key"
     ? game.hasKey ? "collected" : game.keySpawned ? "available" : "locked"
@@ -631,8 +660,14 @@ document.addEventListener("click", (event) => {
       changeCharacter(1);
       break;
     case "confirm-character":
-      requestMobileFullscreen();
-      startLevel(0, now);
+      if (EQUIPMENT_SCREEN_ENABLED) {
+        showScreen("EQUIPMENT_BRIEFING");
+      } else {
+        startMissionFromEquipment(now);
+      }
+      break;
+    case "equipment-ready":
+      startMissionFromEquipment(now);
       break;
     case "next-level":
       if (state.currentLevelIndex < LEVELS.length - 1) {
@@ -691,6 +726,14 @@ function updateFlow(now) {
     return;
   }
 
+  if (state.screen === "EQUIPMENT_BRIEFING") {
+    if (input.wasPressed("Escape")) showScreen("CHARACTER_SELECT");
+    else if (input.wasPressed("Enter") || input.wasPressed("Space")) {
+      startMissionFromEquipment(now);
+    }
+    return;
+  }
+
   if (state.screen !== "CHARACTER_SELECT") return;
   if (input.wasPressed("Escape")) {
     showScreen("INSTRUCTIONS");
@@ -698,7 +741,10 @@ function updateFlow(now) {
   }
   if (input.wasPressed("ArrowLeft") || input.wasPressed("KeyA")) changeCharacter(-1);
   if (input.wasPressed("ArrowRight") || input.wasPressed("KeyD")) changeCharacter(1);
-  if (input.wasPressed("Enter") || input.wasPressed("Space")) startLevel(0, now);
+  if (input.wasPressed("Enter") || input.wasPressed("Space")) {
+    if (EQUIPMENT_SCREEN_ENABLED) showScreen("EQUIPMENT_BRIEFING");
+    else startMissionFromEquipment(now);
+  }
 }
 
 function activateNearbyCell(now) {
@@ -984,7 +1030,7 @@ function fireLaser(level, now) {
   applyChargeDelta(game, -game.charge, level, now);
   game.chargeFeedback.text = "DISPARO: CARGA VOLTOU A 0";
   if (guardianHit) {
-    addMessage(guardianHit.col, guardianHit.row, "DESATIVADO!", "positive", now);
+    addMessage(guardianHit.col, guardianHit.row, "NO ALVO!", "positive", now);
   } else {
     addMessage(game.playerPos.col, game.playerPos.row, "LASER NÃO ACERTOU • Aponte para o robô central", "warn", now);
   }
@@ -1351,7 +1397,8 @@ function loop(now) {
 
   if (state.screen === "START" ||
       state.screen === "INSTRUCTIONS" ||
-      state.screen === "CHARACTER_SELECT") {
+      state.screen === "CHARACTER_SELECT" ||
+      state.screen === "EQUIPMENT_BRIEFING") {
     updateFlow(now);
   } else {
     updatePlaying(now);

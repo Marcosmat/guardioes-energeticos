@@ -58,6 +58,38 @@
       <button class="primary-button" type="button" data-action="confirm-character">OK</button>
     </section>
 
+    <section class="flow-screen equipment-screen" id="equipmentScreen" hidden>
+      <h1>Equipamentos da Missão</h1>
+      <p class="screen-subtitle"><strong>Tudo pronto para a missão</strong>, <strong id="equipmentAgentName"></strong>?</p>
+      <div class="equipment-layout" aria-label="Equipamentos que serão usados na missão">
+        <figure class="equipment-card equipment-backpack">
+          <img src="assets/equipment/charge-backpack.png" alt="Mochila de carga" />
+          <figcaption>Mochila de carga</figcaption>
+        </figure>
+        <figure class="equipment-card equipment-ice-laser">
+          <img src="assets/equipment/ice-laser.png" alt="Arma laser gelado" />
+          <figcaption>Arma laser gelado</figcaption>
+        </figure>
+        <div class="equipment-agent-stage">
+          <img
+            class="equipment-agent-portrait"
+            id="equipmentAgentPortrait"
+            src="assets/equipment/agents/caio.png"
+            alt=""
+          />
+        </div>
+        <figure class="equipment-card equipment-wave-weapon">
+          <img src="assets/equipment/wave-weapon.png" alt="Arma de ondas" />
+          <figcaption>Arma de ondas</figcaption>
+        </figure>
+        <figure class="equipment-card equipment-teleport-watch">
+          <img src="assets/equipment/teleport-watch.png" alt="Relógio de teletransporte" />
+          <figcaption>Relógio de teletransporte</figcaption>
+        </figure>
+      </div>
+      <button class="primary-button" type="button" data-action="equipment-ready">PRONTO</button>
+    </section>
+
     <section class="game-screen" id="gameScreen" hidden>
       <header class="hud" id="hud">
         <div class="hud-content" id="hudContent"></div>
@@ -128,10 +160,11 @@
               <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span>
               <span>6</span><span>7</span><span>8</span><span>9</span>
             </div>
+            <div class="console-assist-sequences" id="consoleAssistSequences" aria-hidden="true"></div>
             <span class="console-assist-pointer" id="consoleAssistPointer" aria-hidden="true">
-              <span class="console-assist-sign">-</span>
+              <span class="console-assist-sign console-assist-sign-minus">-</span>
               <span class="console-assist-pointer-arrow"></span>
-              <span class="console-assist-sign">+</span>
+              <span class="console-assist-sign console-assist-sign-plus">+</span>
             </span>
           </div>
         </div>
