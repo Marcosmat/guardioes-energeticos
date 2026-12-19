@@ -355,6 +355,52 @@ body {
   align-self: center;
 }
 
+.restart-level-button {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  padding: 0;
+  border: 3px solid #fff3ad;
+  border-radius: 50%;
+  background: #ffd447;
+  box-shadow: 0 0 0 3px #8e6200, 0 0 18px rgba(255, 212, 71, 0.75);
+  color: #241900;
+  cursor: pointer;
+  font: 900 30px/1 "Arial Black", Arial, sans-serif;
+  touch-action: manipulation;
+}
+
+.restart-level-button[hidden] {
+  display: none;
+}
+
+.canvas-restart-button {
+  position: absolute;
+  z-index: 3;
+  top: max(8px, calc(33% - 90px));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.final-restart-button {
+  position: static;
+  align-self: center;
+}
+
+.restart-level-button:active {
+  transform: translateX(-50%) translateY(2px);
+}
+
+.final-restart-button:active {
+  transform: translateY(2px);
+}
+
+.restart-level-button:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 4px;
+}
+
 .game-screen.is-final-victory > .hud,
 .game-screen.is-final-victory > .game-layout,
 .game-screen.is-final-victory > .touch-controls {
@@ -1149,12 +1195,14 @@ body.console-open {
   stroke-width: 4;
   stroke-linecap: round;
   stroke-linejoin: round;
+  transition: opacity 2s ease;
 }
 
 .circuit-traces-dim {
   stroke: #176f9f;
   stroke-width: 2.5;
   opacity: 0.62;
+  transition: opacity 2s ease;
 }
 
 .circuit-vias circle {
@@ -1164,10 +1212,18 @@ body.console-open {
   filter: drop-shadow(0 0 4px #14c9ff);
 }
 
+.circuit-vias {
+  transition: opacity 2s ease;
+}
+
 .circuit-pads rect {
   fill: #1a4963;
   stroke: #71edff;
   stroke-width: 2;
+}
+
+.circuit-pads {
+  transition: opacity 2s ease;
 }
 
 .crystal-chip-side {
@@ -1199,7 +1255,6 @@ body.console-open {
 .crystal-liberated .circuit-vias,
 .crystal-liberated .circuit-pads {
   opacity: 0;
-  transition: opacity 450ms ease;
 }
 
 .crystal-base-halo {
@@ -1226,6 +1281,18 @@ body.console-open {
   transform-origin: 50% 55%;
   transform-style: preserve-3d;
   animation: crystal-levitate 3s ease-in-out infinite;
+  transition: filter 2s ease;
+}
+
+.crystal-liberated .first-person-crystal {
+  filter: drop-shadow(0 0 16px rgba(98, 231, 255, 0.95))
+    drop-shadow(0 0 38px rgba(90, 123, 255, 0.72));
+}
+
+.crystal-liberated .first-person-crystal > g {
+  animation: crystal-release-lift 2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-box: fill-box;
+  transform-origin: center bottom;
 }
 
 .crystal-facet {
@@ -1746,6 +1813,12 @@ body.console-open {
 @keyframes crystal-base-halo {
   0%, 49% { opacity: 0.08; }
   50%, 100% { opacity: 1; }
+}
+
+@keyframes crystal-release-lift {
+  0% { transform: translateY(12px) scale(0.94); }
+  70% { transform: translateY(-7px) scale(1.03); }
+  100% { transform: translateY(-2px) scale(1); }
 }
 
 @keyframes crystal-levitate {

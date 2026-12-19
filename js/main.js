@@ -25,6 +25,8 @@ const CANVAS_HEIGHT = canvas.height;
 const hudEl = document.getElementById("hud");
 const hudContentEl = document.getElementById("hudContent");
 const nextLevelButtonEl = document.getElementById("nextLevelButton");
+const canvasRestartButtonEl = document.querySelector(".canvas-restart-button");
+const finalRestartButtonEl = document.querySelector(".final-restart-button");
 const hintEl = document.getElementById("controlsHint");
 const gameTitleEl = document.getElementById("gameTitle");
 const startButtonEl = document.getElementById("startButton");
@@ -371,6 +373,8 @@ function showScreen(screen) {
   gameScreenEl.hidden = screen !== "PLAYING" && screen !== "WON";
   gameScreenEl.classList.toggle("is-final-victory", isFinalVictory);
   victoryScreenEl.hidden = !isFinalVictory;
+  canvasRestartButtonEl.hidden = screen !== "WON" || isFinalVictory;
+  finalRestartButtonEl.hidden = screen !== "WON" || !isFinalVictory;
   nextLevelButtonEl.hidden = screen !== "WON" || state.currentLevelIndex >= LEVELS.length - 1;
   document.body.classList.toggle("game-playing", screen === "PLAYING");
   if (previousScreen !== screen) {
@@ -768,6 +772,9 @@ document.addEventListener("click", (event) => {
       if (state.currentLevelIndex < LEVELS.length - 1) {
         startLevel(state.currentLevelIndex + 1, now);
       }
+      break;
+    case "restart-level":
+      if (state.screen === "WON") startLevel(state.currentLevelIndex, now);
       break;
     case "close-mission-modal":
       setMissionModal(false);

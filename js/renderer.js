@@ -3115,7 +3115,7 @@ export class Renderer {
     );
     ctx.fillStyle = CONFIG.colors.amber;
     ctx.fillText(
-     hasNextLevel ? "\"R\" para REINICIAR" : "\"R\" para REINICIAR   •   Esc: menu",
+     hasNextLevel ? "Clique em \"R\" para REINICIAR" : "Clique em \"R\" para REINICIAR   •   Esc: menu",
 
       this.canvas.width / 2,
       274

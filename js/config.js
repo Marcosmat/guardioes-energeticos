@@ -65,7 +65,7 @@ export const CONFIG = {
   },
   crystalTeleportMs: 3200,
   keyMaterializationMs: 3000,
-  keyInstructionsModalDelayMs: 2000,
+  keyInstructionsModalDelayMs: 1000,
   iceWeaponReadyMs: 1400,
   crystalConduitDischargeMs: 900,
   crystalRobotRetractionMs: 1800,
