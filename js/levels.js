@@ -24,7 +24,7 @@ export const LEVELS = [
     goal: { type: "key", targetCharge: 10 },
     mission: {
       title: "Missão 1: Infiltração",
-      summary: "MOCHILA VAZIA. CONSIGA EXATAMENTE 10 PONTOS NA BARRA E TERÁ ENERGIA PARA TRAZER A CHAVE DE ACESSO",
+      summary: "MOCHILA VAZIA. VOCÊ PRECISA EXATAMENTE DE 10 PONTOS DE ENERGIA PARA TRAZER A CHAVE DE ACESSO E AVANÇAR",
       steps: [
         "Junte energias que resultam no valor de soma 10",
         "Escolha uma energia e aperte 'E' ou o botão 'Ação' ao lado dela. Depois, é só pegá-la!", 
