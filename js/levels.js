@@ -96,7 +96,7 @@ export const LEVELS = [
         "Fique sobre cada cápsula e pressione E/AÇÃO para coletá-la",
         "Os robôs aumentam a temperatura da sua arma",
         "Evite contato com os robôs ou com o campo de calor",
-        "Use 'E' ou 'AÇÃO' para atirar na direção do robô central",
+        "Use 'E' ou 'AÇÃO' para atirar na direção do robô central quando a arma ficar pronta",
         "Após atingir o robô central, aguarde os robôs se recolherem e siga para a saída"
       ]
 
