@@ -174,7 +174,7 @@
       <div class="console-layout">
         <div class="console-assist-meter">
           <div class="console-assist-heading">
-            <label for="crystalAssistSlider">RÉGUA DE AJUDA: CLIQUE NOS NÚMEROS PARA AUXILIÁ-LO NOS CÁLCULOS</label>
+            <label for="crystalAssistSlider">Os números na régua auxiliar podem ser clicados para te ajudar nas contas...</label>
             <output id="crystalAssistValue" for="crystalAssistSlider">0</output>
           </div>
           <div class="console-assist-track">
@@ -216,6 +216,12 @@
                   <stop offset=".45" stop-color="#12364f" />
                   <stop offset="1" stop-color="#071725" />
                 </linearGradient>
+                <radialGradient id="crystalBaseHalo">
+                  <stop stop-color="#e6ffff" stop-opacity=".95" />
+                  <stop offset=".35" stop-color="#74f6ff" stop-opacity=".75" />
+                  <stop offset=".72" stop-color="#20cfff" stop-opacity=".42" />
+                  <stop offset="1" stop-color="#20cfff" stop-opacity="0" />
+                </radialGradient>
               </defs>
               <g class="circuit-traces circuit-traces-dim">
                 <path d="M291 212H252V226H214V244H174V262H130V282H82V300H18" />
@@ -250,6 +256,7 @@
                 <rect x="80" y="166" width="20" height="7" rx="2" />
                 <rect x="540" y="166" width="20" height="7" rx="2" />
               </g>
+              <ellipse class="crystal-base-halo" cx="320" cy="218" rx="110" ry="42" fill="url(#crystalBaseHalo)" />
               <g class="crystal-chip">
                 <polygon class="crystal-chip-side" points="250,216 278,192 362,192 390,216 362,244 278,244" />
                 <polygon class="crystal-chip-top" points="264,211 284,197 356,197 376,211 356,231 284,231" />
@@ -409,9 +416,9 @@
       <h2 id="missionModalTitle">Missão 1: Infiltração</h2>
       <p class="mission-modal-summary" id="missionModalSummary"></p>
       <ol class="mission-modal-steps" id="missionModalSteps">
-        <li>Aperte o botão vermelho (letra "E" ou botão "Ação") para liberar uma energia;</li>
-        <li>Junte energias que resultam no valor de soma 10;</li>
-        <li>Uma chave será materializada ao alcançar o valor, pegue-a;</li>
+        <li>Junte energias que resultam no valor de soma 10</li>
+        <li>Aperte o botão vermelho (letra "E" ou botão "Ação") para liberar uma energia</li>
+        <li>Uma chave será materializada ao alcançar o valor, pegue-a</li>
         <li>Saia da Camada 1</li>
       </ol>
       <button class="primary-button" type="button" data-action="close-mission-modal">Entendi</button>
@@ -425,7 +432,7 @@
       <ol class="mission-modal-steps">
         <li>Observe cada continha: cada uma desbloqueia um número da senha.</li>
         <li>Use o teclado para digitar a resposta e aperte ENTER.</li>
-        <li>Os números na régua auxiliar podem ser clicados para te ajudar nas contas...</li>
+        <li>A régua abaixo tem um ponteiro móvel, pode te ajudar...</li>
         <li>Após descobrir os três dígitos, toque no relógio para teletransportar o cristal.</li>
       </ol>
       <button class="primary-button" type="button" data-action="close-console-help">Entendi</button>

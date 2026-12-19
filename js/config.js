@@ -64,7 +64,7 @@ export const CONFIG = {
     collisionEffectMs: 650
   },
   crystalTeleportMs: 3200,
-  keyMaterializationMs: 2000,
+  keyMaterializationMs: 3000,
   iceWeaponReadyMs: 1400,
   crystalConduitDischargeMs: 900,
   crystalRobotRetractionMs: 1800,
@@ -77,6 +77,7 @@ export const CONFIG = {
     mainMusic: "assets/audio/trilha.mp3",
     phaseTransition: "assets/audio/entre_fases.mp3",
     teleport: "assets/audio/teletransp.mp3",
-    passwordMusic: "assets/audio/senha.mp3"
+    passwordMusic: "assets/audio/senha.mp3",
+    passwordCorrect: "assets/audio/liberat_cristal.mp3"
   }
 };

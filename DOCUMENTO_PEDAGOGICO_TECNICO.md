@@ -324,74 +324,26 @@ Ferramentas observadas ou compatíveis com o projeto:
 
 O projeto não contém arquivos de configuração de npm, build ou testes automatizados. Essa ausência facilita a execução direta, mas dificulta verificar mudanças por meio de testes repetíveis.
 
-## 13. Apoio de inteligência artificial na criação
+## 13. Colaboração e apoio de inteligência artificial
 
-### 13.1 Transparência necessária
+Os créditos abaixo registram as contribuições informadas por Marcos Vinicius, responsável pelo projeto. As ferramentas de IA são reconhecidas como apoio; as escolhas, a integração e a validação do resultado permanecem sob responsabilidade da equipe humana.
 
-O código e as imagens disponíveis não registram prompts, conversas ou metadados suficientes para provar quais ferramentas criaram cada recurso. Por isso, esta seção distingue contribuições declaradas de evidências verificáveis:
+### 13.1 Equipe
 
-- existem textos e imagens consistentes com apoio de ferramentas generativas;
-- não há registro técnico que confirme o modelo usado em cada imagem;
-- não há registro que confira a autoria integral de trechos específicos;
-- toda saída de IA precisa ser revisada por autor humano antes da publicação.
+| Pessoa | Contribuição |
+|---|---|
+| **Marcos Vinicius** | Vibe coder; implementação e integração do jogo. |
+| **Sterphane, Grazielle e Juliana** | Colaboração na idealização das fases e na correspondência entre as propostas e o tema do jogo. |
 
-### 13.2 Google Gemini
+### 13.2 Ferramentas de inteligência artificial
 
-O **Gemini** pode ter sido usado, em um fluxo real de produção, para:
+| Ferramenta | Contribuição registrada |
+|---|---|
+| **Assistente Copilot (Copilot SDK no VS Code)** | Apoio ao desenvolvimento e à documentação do projeto. |
+| **Google Gemini** | Colaboração no desenvolvimento do projeto. |
+| **ChatGPT (OpenAI)** | Geração das imagens dos personagens. |
 
-- gerar ou revisar conceitos visuais;
-- criar cenas de apoio, personagens ou o Cristal Gemini;
-- sugerir prompts para imagem;
-- organizar o enredo;
-- propor variações pedagógicas e desafios.
-
-O uso de imagens produzidas por IA exige revisão humana de direitos, semelhança, legibilidade, adequação infantil e consistência visual. No documento de entrega, recomenda-se acrescentar prompts, data, versão do modelo e revisão aplicada.
-
-Referência oficial do produto: Google, “Gemini”. [2]
-
-### 13.3 GitHub Copilot ou Microsoft Copilot
-
-O **Copilot** pode apoiar:
-
-- criação e adaptação de componentes HTML e CSS;
-- sugestão de funções JavaScript;
-- modularização de estados e fases;
-- busca de erros;
-- testes de casos matemáticos;
-- documentação técnica.
-
-Neste projeto, o modelo atual não é suficiente para assumir autoria de uma decisão pedagógica. A validação da soma, dos limites e das recompensas depende de testes humanos e de critérios documentados.
-
-Referência oficial do produto: Microsoft, “Microsoft Copilot”. [3]
-
-### 13.4 ChatGPT ou GPT
-
-O **GPT/ChatGPT** pode apoiar:
-
-- concepção do enredo;
-- descrição dos objetivos;
-- geração de textos curtos para interface;
-- sugestões de fases;
-- revisão da progressão;
-- elaboração de questões avaliativas;
-- análise crítica de riscos pedagógicos.
-
-O uso requer revisão factual e técnica, pois um modelo pode gerar regras incorretas ou pressupor que uma operação é formalmente equivalente a outra. Neste jogo, por exemplo, a regra especial de reflexão da reta não representa a operação comum de adição.
-
-Referência oficial do modelo: OpenAI, “GPT-4”. [4]
-
-### 13.5 Recomendação de registro de autoria
-
-Cada imagem ou trecho assistido por IA deve ser registrado em tabela semelhante a:
-
-| Artefato | Ferramenta | Tipo de apoio | Prompt ou instrução | Revisão humana | Resultado |
-|---|---|---|---|---:|---|
-| Cena do Cristal | Gemini / ferramenta registrada | Geração de imagem | Registrar | Aprovação, alteração ou descarte | Arquivo final |
-| Personagens | Gemini/Copilot/GPT, conforme uso real | Conceito ou revisão | Registrar | Aprovação e ajustes | Arquivo final |
-| Código das fases | Copilot/ChatGPT | Sugestão ou revisão | Registrar | Testes e alterações | Arquivo final |
-| Documento | Copilot/ChatGPT | Estrutura e redação | Registrar | Validação pedagógica | Versão aprovada |
-
-Não se deve afirmar a participação de uma ferramenta sem evidência. Essa tabela pode ser preenchida pelo(s) autor(es) reais do projeto.
+O uso de IA não substitui a revisão humana. As regras matemáticas, a adequação pedagógica, os recursos visuais e a experiência de jogo devem ser avaliados pela equipe antes da publicação.
 
 ## 14. Criação e uso de imagens
 
@@ -402,9 +354,11 @@ O projeto utiliza imagens de história, retratos e elementos gráficos locais. O
 - [cristalRecuperado.png](assets/story/cristalRecuperado.png): conclusão da missão;
 - retratos de Caio, Luna, Davi e Bia.
 
+Os retratos dos personagens foram gerados com ChatGPT, conforme informado pelo responsável do projeto.
+
 Recomendações de documentação:
 
-- registrar a ferramenta de geração;
+- para os demais recursos visuais, registrar a ferramenta de geração e eventuais edições;
 - registrar se houve edição posterior em software gráfico;
 - confirmar licença, permissões e direitos de uso;
 - evitar nomes ou semelhantes a pessoas reais sem consentimento;
@@ -496,9 +450,9 @@ Como recurso de Ensino Fundamental I, o jogo é mais seguro quando utilizado com
 
 [2] GOOGLE. **Gemini.** Página oficial do produto. Disponível em: https://gemini.google.com/
 
-[3] MICROSOFT. **Microsoft Copilot.** Página oficial do produto. Disponível em: https://copilot.microsoft.com/
+[3] GITHUB. **GitHub Copilot.** Página oficial do produto. Disponível em: https://github.com/features/copilot
 
-[4] OPENAI. **GPT-4: Our most advanced system.** Publicação oficial, 2023. Disponível em: https://openai.com/index/gpt-4/
+[4] OPENAI. **ChatGPT.** Página oficial do produto. Disponível em: https://chatgpt.com/
 
 [5] MOZILLA. **Canvas API.** Documentação oficial para HTML5 Canvas. Disponível em: https://developer.mozilla.org/docs/Web/API/Canvas_API
 
@@ -506,4 +460,4 @@ Como recurso de Ensino Fundamental I, o jogo é mais seguro quando utilizado com
 
 ---
 
-**Nota de responsabilidade:** as referências a Gemini, Copilot e GPT nesta análise devem ser confirmadas pelo(s) autor(es) reais com prompts, registros de conversa e históricos de edição antes de serem apresentadas como autoria documental. O documento foi elaborado com base no código e nos recursos atualmente presentes na pasta do projeto.
+**Nota de responsabilidade:** os créditos de ferramentas e pessoas registram as contribuições informadas pelo responsável do projeto. Não foram fornecidos registros de prompts, versões específicas dos modelos ou divisão de tarefas além das descritas acima.

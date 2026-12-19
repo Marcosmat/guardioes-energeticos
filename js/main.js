@@ -53,6 +53,7 @@ const missionModalTitleEl = document.getElementById("missionModalTitle");
 const missionModalSummaryEl = document.getElementById("missionModalSummary");
 const missionModalStepsEl = document.getElementById("missionModalSteps");
 const consoleScreenEl = document.getElementById("consoleScreen");
+const crystalWindowEl = document.querySelector(".crystal-window");
 const consoleProgressEl = document.getElementById("consoleProgress");
 const equationFieldsEl = document.getElementById("equationFields");
 const consolePromptEl = document.getElementById("consolePrompt");
@@ -78,8 +79,8 @@ const DIRECTION_KEYS = {
 };
 const EQUIPMENT_DESCRIPTIONS = {
   backpack: "Guarda até 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
-  "ice-laser": "Arma laser que pode resfriar objetos quando chega à temperatura de 10 negativos",
-  "wave-weapon": "arma que dispara ondas radioativas que aumentam calor de objetos em 1 ponto",
+  "ice-laser": "Arma laser que pode resfriar objetos quando chega a 10 negativos",
+  "wave-weapon": "arma que dispara ondas radioativas que aumentam o calor de objetos em 1 ponto",
   "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
 };
 let equipmentInfoTriggerEl = null;
@@ -173,6 +174,7 @@ function renderConsole() {
   }));
 
   const complete = puzzle.complete;
+  crystalWindowEl.classList.toggle("crystal-liberated", complete);
   const activeNumber = Math.min(puzzle.currentIndex + 1, puzzle.equations.length);
   consoleProgressEl.textContent = complete
     ? `SENHA CORRETA!`
@@ -292,7 +294,7 @@ function submitConsoleAnswer() {
     puzzle.feedback = result === "complete"
       ? "C R I S T A L   L I B E R A D O"
       : "DÍGITO CORRETO";
-    assets.playSound("select");
+    assets.playSound(result === "complete" ? "passwordCorrect" : "select");
   } else {
     puzzle.feedback = "RESPOSTA INCORRETA — TENTE NOVAMENTE";
     assets.playSound("step");
@@ -1260,10 +1262,11 @@ function enterTile(level, col, row, now) {
         addMessage(col, row, `RECARREGA EM ${seconds}s`, "warn", now);
       }
     } else {
+      const keyWasSpawned = game.keySpawned;
       const result = cell.ready ? collectCell(game, cell.id, level, now) : null;
       if (result) {
         addMessage(col, row, `${cell.value > 0 ? "+" : ""}${cell.value}`, result.reflected > 0 ? "warn" : cell.value < 0 ? "negative" : "positive", now);
-        assets.playSound("select");
+        assets.playSound(!keyWasSpawned && game.keySpawned ? "teleport" : "select");
         if (game.keySpawned && !game.hasKey) {
           addMessage(level.key.col, level.key.row, "A CHAVE SURGIU!", "warn", now);
         }
@@ -1577,6 +1580,7 @@ async function init() {
     assets.loadSound("phaseTransition", CONFIG.audio.phaseTransition);
     assets.loadSound("teleport", CONFIG.audio.teleport);
     assets.loadSound("passwordMusic", CONFIG.audio.passwordMusic);
+    assets.loadSound("passwordCorrect", CONFIG.audio.passwordCorrect);
   }
   updateSoundToggleButton();
   updateCharacterPreview();

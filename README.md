@@ -34,3 +34,13 @@ O fluxo atual inicia a primeira fase da lista. A seleção/continuação entre f
 A Fase 1 apresenta somas com células positivas, subtração por contato com o robô (`-2`), uma reta numérica de `-3` a `10` e uma meta configurável. O limite superior usa uma regra especial de reflexão: o excesso em `10` retorna pela reta; portanto, essa regra deve ser explicada como uma mecânica do jogo, não como a operação usual de adição de inteiros.
 
 O tema está representado, mas o conteúdo ainda é parcial: há uma única fase, um único valor de subtração no robô e não há uma sequência de exercícios ou explicações guiadas para praticar diferentes combinações de inteiros.
+
+## Créditos e colaborações
+
+- **Marcos Vinicius** — Vibe coder; implementação e integração do jogo.
+- **Sterphane, Grazielle e Juliana** — colaboração na idealização das fases e na correspondência com o tema.
+- **Assistente Copilot (Copilot SDK no VS Code)** — apoio no desenvolvimento e na documentação.
+- **Google Gemini** — colaboração no desenvolvimento do projeto.
+- **ChatGPT (OpenAI)** — geração das imagens dos personagens.
+
+Mais detalhes sobre a autoria e o uso de IA estão no [documento pedagógico e técnico](DOCUMENTO_PEDAGOGICO_TECNICO.md#13-colaboração-e-apoio-de-inteligência-artificial).

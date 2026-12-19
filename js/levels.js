@@ -27,7 +27,7 @@ export const LEVELS = [
       summary: "SOME EXATAMENTE 10 PONTOS NA BARRA PARA MATERIALIZAR A CHAVE DE ACESSO",
       steps: [
         "Junte energias que resultam no valor de soma 10",
-        "Fique sobre o botão vermelho e aperte E ou Ação para liberar uma energia",
+        "Fique sobre o botão vermelho e aperte E ou Ação para liberar uma energia", 
         "Uma chave será materializada ao alcançar o valor. Pegue-a",
         "Saia da Camada 1"
       ]
