@@ -93,7 +93,7 @@ export const LEVELS = [
       title: "Missão 2: Tiro gelado",
       summary: "Sua arma de laser frio fica pronta com temperatura -10. Junte as cápsulas geladas corretas e neutralize o robô central!",
       steps: [
-        "Fique sobre cada cápsula e pressione E/AÇÃO para coletá-la",
+        "Ao escolher uma cápsula, pressione E/AÇÃO para coletá-la",
         "Os robôs aumentam a temperatura da sua arma",
         "Evite contato com os robôs ou com o campo de calor",
         "Use 'E' ou 'AÇÃO' para atirar na direção do robô central quando a arma ficar pronta",
