@@ -1818,7 +1818,33 @@ export class Renderer {
       y: CONFIG.levelMapOffsetY + (position.row + 0.5) * tile
     });
     const centerPoint = pointFor(center.position);
-    const branches = [pointFor(left.position), pointFor(right.position)];
+    const leftPoint = pointFor(left.position);
+    const rightPoint = pointFor(right.position);
+    const branches = [
+      { start: centerPoint, end: leftPoint },
+      { start: centerPoint, end: rightPoint }
+    ];
+    const barrierRow = Math.max(left.position.row, right.position.row);
+    const barrierColumns = Array.from(level.map[barrierRow])
+      .map((cell, col) => ({ cell, col }))
+      .filter(({ cell }) => cell !== "#" && cell !== " " && cell !== "X")
+      .map(({ col }) => col);
+    if (barrierColumns.length > 0) {
+      const leftEdgeCol = barrierColumns[0];
+      const rightEdgeCol = barrierColumns[barrierColumns.length - 1];
+      if (leftEdgeCol < left.position.col) {
+        branches.push({
+          start: pointFor({ col: leftEdgeCol, row: barrierRow }),
+          end: leftPoint
+        });
+      }
+      if (rightEdgeCol > right.position.col) {
+        branches.push({
+          start: rightPoint,
+          end: pointFor({ col: rightEdgeCol, row: barrierRow })
+        });
+      }
+    }
     const discharging = game.crystalBalanceComplete;
     const dischargeProgress = discharging
       ? Math.min(1, Math.max(0,
@@ -1827,9 +1853,9 @@ export class Renderer {
 
     if (discharging && dischargeProgress >= 1) return;
     ctx.save();
-    branches.forEach((endpoint, branchIndex) => {
-      const deltaX = endpoint.x - centerPoint.x;
-      const deltaY = endpoint.y - centerPoint.y;
+    branches.forEach(({ start, end }, branchIndex) => {
+      const deltaX = end.x - start.x;
+      const deltaY = end.y - start.y;
       const segments = 14;
       const amplitude = Math.min(10, Math.hypot(deltaX, deltaY) * 0.035);
       const alpha = discharging ? 1 - dischargeProgress : 1;
@@ -1839,16 +1865,16 @@ export class Renderer {
         const jitter = Math.sin(now / 37 + index * 2.4 + branchIndex * 1.7) *
           amplitude * envelope;
         return {
-          x: centerPoint.x + deltaX * progress - (deltaY / Math.hypot(deltaX, deltaY)) * jitter,
-          y: centerPoint.y + deltaY * progress + (deltaX / Math.hypot(deltaX, deltaY)) * jitter
+          x: start.x + deltaX * progress - (deltaY / Math.hypot(deltaX, deltaY)) * jitter,
+          y: start.y + deltaY * progress + (deltaX / Math.hypot(deltaX, deltaY)) * jitter
         };
       };
 
       ctx.globalAlpha = alpha;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(centerPoint.x, centerPoint.y);
-      ctx.lineTo(endpoint.x, endpoint.y);
+      ctx.moveTo(start.x, start.y);
+      ctx.lineTo(end.x, end.y);
       ctx.strokeStyle = "#123746";
       ctx.lineWidth = 9;
       ctx.stroke();
@@ -1882,8 +1908,8 @@ export class Renderer {
         ctx.shadowBlur = 0;
       } else {
         const cutPoint = {
-          x: centerPoint.x + deltaX * dischargeProgress,
-          y: centerPoint.y + deltaY * dischargeProgress
+          x: start.x + deltaX * dischargeProgress,
+          y: start.y + deltaY * dischargeProgress
         };
         ctx.globalAlpha = 1 - dischargeProgress;
         ctx.fillStyle = "#f3ffff";

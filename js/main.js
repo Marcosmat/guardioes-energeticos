@@ -257,12 +257,10 @@ function crossesCrystalBarrier(level, from, to) {
   const right = getRobotPosition(game, level, rightIndex);
   const barrierRow = Math.max(left.row, right.row);
   const centerRow = center.row;
-  const minCol = Math.min(left.col, right.col);
-  const maxCol = Math.max(left.col, right.col);
   const crossing = (from.row === barrierRow && to.row === centerRow) ||
     (from.row === centerRow && to.row === barrierRow);
 
-  return crossing && to.col >= minCol && to.col <= maxCol;
+  return crossing;
 }
 
 function shockPlayerAtBarrier(now) {
