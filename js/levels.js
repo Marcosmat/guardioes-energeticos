@@ -27,8 +27,8 @@ export const LEVELS = [
       summary: "MOCHILA VAZIA. CONSIGA EXATAMENTE 10 PONTOS NA BARRA E TERÁ ENERGIA PARA TRAZER A CHAVE DE ACESSO",
       steps: [
         "Junte energias que resultam no valor de soma 10",
-        "Fique sobre o botão vermelho e aperte E ou Ação para liberar uma energia", 
-        "Uma chave será materializada ao alcançar o valor. Pegue-a",
+        "Escolha uma energia e aperte 'E' ou o botão 'Ação' ao lado dela. Depois, é só pegá-la!", 
+        "Uma chave vai aparecer ao alcançar o valor. Pegue-a",
         "Saia da Camada 1"
       ]
     },
