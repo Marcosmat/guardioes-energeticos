@@ -2314,7 +2314,7 @@ export class Renderer {
       ctx.font = "bold 12px 'Courier New', monospace";
       ctx.textAlign = "center";
       ctx.fillText(
-        level.goal.type === "key" ? "B A T E R I A  D E  M A T E R I A L I Z A Ç Ã O:" : "T E M P E R A T U R A  D A  S U A  A R M A:",
+        level.goal.type === "key" ? "C A R G A  N A  M O C H I L A:" : "T E M P E R A T U R A  D A  S U A  A R M A:",
         this.canvas.width / 2,
         13
       );
