@@ -83,6 +83,11 @@ const EQUIPMENT_DESCRIPTIONS = {
   "wave-weapon": "arma que dispara ondas radioativas que aumentam o calor de objetos em 1 ponto",
   "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
 };
+const KEY_SPAWN_INSTRUCTIONS = {
+  title: "Próximos passos",
+  summary: "Você usou 3 pontos de energia para trazer a chave pelo teletransporte. Agora:",
+  steps: ["Pegue a chave", "Vá até a porta"]
+};
 let equipmentInfoTriggerEl = null;
 
 const assets = new AssetsLoader();
@@ -122,11 +127,11 @@ function updateSoundToggleButton() {
   soundToggleButtonEl.setAttribute("aria-pressed", String(enabled));
 }
 
-function setMissionModal(open) {
+function setMissionModal(open, content = null) {
   state.missionModalOpen = open;
   missionModalEl.hidden = !open;
   if (open) {
-    const mission = getCurrentLevel().mission;
+    const mission = content || getCurrentLevel().mission;
     missionModalTitleEl.textContent = mission.title;
     missionModalSummaryEl.textContent = mission.summary;
     missionModalStepsEl.replaceChildren(...mission.steps.map((step) => {
@@ -348,7 +353,10 @@ consoleAssistSliderEl.addEventListener("input", updateConsoleAssistMeter);
 updateConsoleAssistMeter();
 
 missionHelpButtonEl.addEventListener("click", () => {
-  setMissionModal(true);
+  setMissionModal(
+    true,
+    state.game && state.game.keySpawned ? KEY_SPAWN_INSTRUCTIONS : null
+  );
   assets.playSound("select");
 });
 
@@ -634,7 +642,12 @@ function updateHud(now = performance.now()) {
       : "0 0 0 2px #257f9b, 0 0 4px rgba(111, 226, 255, 0.35)";
   }
   missionHelpButtonEl.hidden = !level.mission;
-  missionHelpButtonEl.setAttribute("aria-label", `Mostrar instruções da ${level.mission.title}`);
+  missionHelpButtonEl.setAttribute(
+    "aria-label",
+    game.keySpawned
+      ? "Mostrar instruções para pegar a chave"
+      : `Mostrar instruções da ${level.mission.title}`
+  );
   hintEl.textContent = state.screen === "WON"
     ? state.currentLevelIndex < LEVELS.length - 1
       ? "Fase concluída • Próxima fase no botão acima • R para reiniciar • Esc para menu"
@@ -1265,8 +1278,14 @@ function enterTile(level, col, row, now) {
       const keyWasSpawned = game.keySpawned;
       const result = cell.ready ? collectCell(game, cell.id, level, now) : null;
       if (result) {
+        const keyJustSpawned = !keyWasSpawned && game.keySpawned;
+        if (keyJustSpawned) {
+          applyChargeDelta(game, 7 - game.charge, level, now);
+          game.keyInstructionsModalAt =
+            now + CONFIG.keyMaterializationMs + CONFIG.keyInstructionsModalDelayMs;
+        }
         addMessage(col, row, `${cell.value > 0 ? "+" : ""}${cell.value}`, result.reflected > 0 ? "warn" : cell.value < 0 ? "negative" : "positive", now);
-        assets.playSound(!keyWasSpawned && game.keySpawned ? "teleport" : "select");
+        assets.playSound(keyJustSpawned ? "teleport" : "select");
         if (game.keySpawned && !game.hasKey) {
           addMessage(level.key.col, level.key.row, "A CHAVE SURGIU!", "warn", now);
         }
@@ -1342,6 +1361,16 @@ function updatePlaying(now) {
     return;
   }
   if (state.missionModalOpen) return;
+  if (game.keyInstructionsModalAt !== null) {
+    if (game.move) {
+      if (now - game.move.startedAt >= CONFIG.movementDurationMs) game.move = null;
+      return;
+    }
+    if (now < game.keyInstructionsModalAt) return;
+    game.keyInstructionsModalAt = null;
+    setMissionModal(true, KEY_SPAWN_INSTRUCTIONS);
+    return;
+  }
 
   if (game.exitSequenceStartedAt !== null) {
     if (game.move) {

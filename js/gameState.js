@@ -66,6 +66,7 @@ export function createGameState(level, now) {
     cells,
     keySpawned: false,
     keyMaterializationStartedAt: null,
+    keyInstructionsModalAt: null,
     hasKey: false,
     iceWeaponMaterializationStartedAt: null,
     exitUnlocked: false,

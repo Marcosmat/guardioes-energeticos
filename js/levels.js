@@ -24,7 +24,7 @@ export const LEVELS = [
     goal: { type: "key", targetCharge: 10 },
     mission: {
       title: "Missão 1: Infiltração",
-      summary: "SOME EXATAMENTE 10 PONTOS NA BARRA PARA MATERIALIZAR A CHAVE DE ACESSO",
+      summary: "MOCHILA VAZIA. CONSIGA EXATAMENTE 10 PONTOS NA BARRA E TERÁ ENERGIA PARA TRAZER A CHAVE DE ACESSO",
       steps: [
         "Junte energias que resultam no valor de soma 10",
         "Fique sobre o botão vermelho e aperte E ou Ação para liberar uma energia", 
@@ -171,7 +171,7 @@ export const LEVELS = [
         "Olhe as temperaturas dos robôs das pontas. O robô central mostra a diferença entre elas",
         "A barreira dos robôs funciona quando a temperatura do robô central está acima de zero",
         "Você precisa igualar a temperatura dos robôs das pontas",
-        "SUA ARMA AUMENTA A TEMPERATURA DA COISA QUE ELA ATINGE"
+        "SUA ARMA DE ONDAS AUMENTA A TEMPERATURA DA COISA QUE ELA ATINGE"
       ]
     },
     cells: [],
