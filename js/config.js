@@ -74,6 +74,7 @@ export const CONFIG = {
     enabled: true,
     select: "assets/audio/select.wav",
     step: "assets/audio/step.wav",
+    iceLaser: "assets/audio/ice_laser.mp3",
     introMusic: "assets/audio/sound_init.mp3",
     mainMusic: "assets/audio/trilha.mp3",
     phaseTransition: "assets/audio/entre_fases.mp3",

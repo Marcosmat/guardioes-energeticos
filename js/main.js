@@ -1169,7 +1169,11 @@ function fireLaser(level, now) {
   } else {
     addMessage(game.playerPos.col, game.playerPos.row, "LASER NÃO ACERTOU • Aponte para o robô central", "warn", now);
   }
-  assets.playSound("select");
+  if (level.goal.type === "freeze-guardian") {
+    assets.playSound("iceLaser");
+  } else {
+    assets.playSound("select");
+  }
 }
 
 function fireEnergyWave(level, now) {
@@ -1609,6 +1613,7 @@ async function init() {
   if (CONFIG.audio.enabled) {
     assets.loadSound("select", CONFIG.audio.select);
     assets.loadSound("step", CONFIG.audio.step);
+    assets.loadSound("iceLaser", CONFIG.audio.iceLaser);
     assets.loadSound("introMusic", CONFIG.audio.introMusic);
     assets.loadSound("mainMusic", CONFIG.audio.mainMusic);
     assets.loadSound("phaseTransition", CONFIG.audio.phaseTransition);
