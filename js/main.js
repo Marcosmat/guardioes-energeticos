@@ -299,10 +299,10 @@ function submitConsoleAnswer() {
     puzzle.feedback = result === "complete"
       ? "C R I S T A L   L I B E R A D O"
       : "DÍGITO CORRETO";
-    assets.playSound(result === "complete" ? "passwordCorrect" : "select");
+    assets.playSound(result === "complete" ? "passwordCorrect" : "passwordOk");
   } else {
     puzzle.feedback = "RESPOSTA INCORRETA — TENTE NOVAMENTE";
-    assets.playSound("step");
+    assets.playSound("passwordWrong");
   }
   renderConsole();
 }
@@ -1253,6 +1253,7 @@ function fireEnergyWave(level, now) {
     game.crystalBarrierOpenedAt = now;
     game.robotRetractionStartedAt = now;
     game.exitUnlocked = true;
+    assets.playSound("endBlock");
     addMessage(game.playerPos.col, game.playerPos.row, "EQUILÍBRIO! BARREIRA ABERTA", "positive", now);
     addMessage(
       game.playerPos.col,
@@ -1267,7 +1268,7 @@ function fireEnergyWave(level, now) {
       : `+1 → ${game.robots[targetIndex].energy} • TENTE A OUTRA EXTREMIDADE`;
     addMessage(game.playerPos.col, game.playerPos.row, feedback, "positive", now);
   }
-  assets.playSound("select");
+  if (!game.crystalBalanceComplete) assets.playSound("select");
 }
 
 function enterTile(level, col, row, now) {
@@ -1614,11 +1615,14 @@ async function init() {
     assets.loadSound("select", CONFIG.audio.select);
     assets.loadSound("step", CONFIG.audio.step);
     assets.loadSound("iceLaser", CONFIG.audio.iceLaser);
+    assets.loadSound("endBlock", CONFIG.audio.endBlock);
     assets.loadSound("introMusic", CONFIG.audio.introMusic);
     assets.loadSound("mainMusic", CONFIG.audio.mainMusic);
     assets.loadSound("phaseTransition", CONFIG.audio.phaseTransition);
     assets.loadSound("teleport", CONFIG.audio.teleport);
     assets.loadSound("passwordMusic", CONFIG.audio.passwordMusic);
+    assets.loadSound("passwordOk", CONFIG.audio.passwordOk);
+    assets.loadSound("passwordWrong", CONFIG.audio.passwordWrong);
     assets.loadSound("passwordCorrect", CONFIG.audio.passwordCorrect);
   }
   updateSoundToggleButton();
