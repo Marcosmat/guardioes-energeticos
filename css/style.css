@@ -1645,8 +1645,14 @@ body.console-open {
   grid-column: 1 / -1;
   min-height: 1.2em;
   color: #ffda7c;
-  font-size: 12px;
+  font-family: "Arial Black", Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 900;
   text-align: center;
+}
+
+.console-answer p.console-feedback-bold {
+  font-weight: 900;
 }
 
 .console-keypad {

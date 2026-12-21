@@ -191,6 +191,10 @@ function renderConsole() {
     ? puzzle.equations.map((equation) => equation.answer).join("")
     : puzzle.entry || "_";
   consoleFeedbackEl.textContent = puzzle.feedback;
+  consoleFeedbackEl.classList.toggle(
+    "console-feedback-bold",
+    puzzle.feedback === "O CRISTAL ESTÁ LIBERADO!!!"
+  );
   consoleKeypadEl.hidden = complete;
   activateCrystalButtonEl.hidden = !complete;
 }
@@ -297,7 +301,7 @@ function submitConsoleAnswer() {
   }
   if (result === "correct" || result === "complete") {
     puzzle.feedback = result === "complete"
-      ? "C R I S T A L   L I B E R A D O"
+      ? "CRISTAL ESTÁ LIBERADO!!!"
       : "DÍGITO CORRETO";
     assets.playSound(result === "complete" ? "passwordCorrect" : "passwordOk");
   } else {
