@@ -301,7 +301,7 @@ function submitConsoleAnswer() {
   }
   if (result === "correct" || result === "complete") {
     puzzle.feedback = result === "complete"
-      ? "CRISTAL ESTÁ LIBERADO!!!"
+      ? "O CRISTAL ESTÁ LIBERADO!!!"
       : "DÍGITO CORRETO";
     assets.playSound(result === "complete" ? "passwordCorrect" : "passwordOk");
   } else {
