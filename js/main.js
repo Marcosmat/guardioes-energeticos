@@ -80,7 +80,7 @@ const DIRECTION_KEYS = {
   down: ["ArrowDown", "KeyS"]
 };
 const EQUIPMENT_DESCRIPTIONS = {
-  backpack: "Guarda até 10 pontos de energia. Usada para alimentar alguns de seus aparelhos",
+  backpack: "Guarda até 10 pontos de energia. É o total necessário para suas missões",
   "ice-laser": "Arma laser que pode resfriar objetos quando chega a 10 negativos",
   "wave-weapon": "arma que dispara ondas radioativas que aumentam o calor de objetos em 1 ponto",
   "teleport-watch": "Relógio que pode levar ou trazer coisas por teletransporte. É alimentado pela mochila"
